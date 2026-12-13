@@ -2,6 +2,7 @@
 que el MT8163 de la bq Aquaris M8 decodifica por hardware (H.264 + AAC)."""
 import logging
 import queue
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -14,7 +15,7 @@ from pathlib import Path
 import yt_dlp
 
 from . import catalog
-from .config import (JOB_HISTORY, JOBS_DB, MAX_FPS, MAX_HEIGHT, MAX_WIDTH, MEDIA_DIR, THUMBS_DIR,
+from .config import (DATA_DIR, JOB_HISTORY, JOBS_DB, MAX_FPS, MIN_FREE_GB, MAX_HEIGHT, MAX_WIDTH, MEDIA_DIR, THUMBS_DIR,
                      TMP_DIR, VIDEO_BITRATE)
 
 # Logger propio con salida a stderr: así los errores aparecen en `docker compose logs`
@@ -118,6 +119,17 @@ def enqueue(url: str, category: str) -> str:
     return job_id
 
 
+class NoSpaceError(RuntimeError):
+    """No queda el espacio mínimo (MIN_FREE_GB) en el disco de datos."""
+
+
+def _check_space() -> None:
+    free_gb = shutil.disk_usage(DATA_DIR).free / 1e9
+    if free_gb < MIN_FREE_GB:
+        raise NoSpaceError(f"sin espacio: quedan {free_gb:.1f} GB libres en el servidor "
+                           f"y el mínimo es {MIN_FREE_GB:g} GB (MIN_FREE_GB)")
+
+
 def _download(job: dict) -> tuple[dict, str]:
     opts = {
         "outtmpl": str(TMP_DIR / f"{job['id']}.%(ext)s"),
@@ -205,6 +217,7 @@ def _process(job_id: str) -> None:
     log.info("Trabajo %s: %s", job_id, job["url"])
     _sql("UPDATE jobs SET attempts = attempts + 1 WHERE id = ?", (job_id,))
     try:
+        _check_space()
         _set_status(job, "descargando")
         info, raw = _download(job)
         _set_status(job, "convirtiendo")
@@ -239,7 +252,7 @@ def _process(job_id: str) -> None:
         _set_status(job, f"error: {exc}")
         # Traza completa solo para errores inesperados; los de ffmpeg ya traen la causa
         log.error("Trabajo %s (%s) falló: %s", job_id, job["url"], exc,
-                  exc_info=not isinstance(exc, (FFmpegError, yt_dlp.utils.DownloadError)))
+                  exc_info=not isinstance(exc, (FFmpegError, NoSpaceError, yt_dlp.utils.DownloadError)))
     finally:
         for f in TMP_DIR.glob(f"{job_id}.*"):
             f.unlink(missing_ok=True)

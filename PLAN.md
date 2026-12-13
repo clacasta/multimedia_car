@@ -149,11 +149,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** dos `save()` seguidos en el mismo segundo producen versiones distintas y crecientes · test que lo cubra (si T-010 está hecha).
 - *Asignada:* claude · 2026-12-14 · *Notas:* `catalog.save` usa `max(versión_anterior + 1, int(time.time()))`: crece aunque haya dos guardados en el mismo segundo o el reloj retroceda. 2 tests nuevos (48). La app aún no lee `version` (aplica el catálogo entero en cada sincronización), así que el cambio no le afecta.
 
-#### [~] T-057 · Comprobar espacio libre en el servidor
+#### [x] T-057 · Comprobar espacio libre en el servidor
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`, `config.py`, `server/.env.example` · **Origen:** análisis del servidor
 - Antes de descargar, comprobar con `shutil.disk_usage(DATA_DIR)` que queda un mínimo configurable (`MIN_FREE_GB`, p. ej. 5). Si no, el trabajo termina en error sin descargar.
 - **Criterios:** con menos espacio del mínimo el trabajo acaba en «error: sin espacio…» y no se escribe nada en `data/` · `MIN_FREE_GB` documentada.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* `_check_space()` al empezar cada trabajo: si `shutil.disk_usage(DATA_DIR).free` < `MIN_FREE_GB` (5 por defecto, en `config.py` y `.env.example`), el trabajo acaba en «error: sin espacio: quedan X GB… mínimo Y GB» sin descargar. 2 tests nuevos (56). Verificado con `uvicorn` y `MIN_FREE_GB=100000`: el trabajo falla con ese mensaje y en `data/` solo queda `jobs.db` (la cola de T-015, que se escribe siempre).
 
 #### [x] T-058 · Endurecer la comprobación del token
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py` · **Origen:** análisis del servidor
@@ -331,6 +331,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-057 | claude | Hecha: no se descarga si el servidor tiene menos de MIN_FREE_GB libres. |
 | 2026-12-14 | T-058 | claude | Hecha: token comparado en tiempo constante y aviso si está vacío. |
 | 2026-12-14 | T-016 | claude | Hecha: lifespan y ruta absoluta del panel; sin avisos al arrancar. |
 | 2026-12-14 | T-056 | claude | Hecha: la versión del catálogo crece siempre. |

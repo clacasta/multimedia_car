@@ -15,6 +15,8 @@ MAX_FPS = int(os.getenv("MAX_FPS", "30"))
 VIDEO_BITRATE = os.getenv("VIDEO_BITRATE", "1500k")
 # Trabajos terminados (listos o con error) que se conservan en el historial
 JOB_HISTORY = int(os.getenv("JOB_HISTORY", "50"))
+# Espacio libre mínimo en DATA_DIR (GB) para aceptar una descarga
+MIN_FREE_GB = float(os.getenv("MIN_FREE_GB", "5"))
 
 for d in (MEDIA_DIR, THUMBS_DIR, TMP_DIR):
     d.mkdir(parents=True, exist_ok=True)

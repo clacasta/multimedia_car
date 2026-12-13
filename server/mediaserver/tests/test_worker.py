@@ -1,9 +1,12 @@
 """Flujo del worker con yt-dlp y ffmpeg simulados: no hace falta red ni ffmpeg."""
 import subprocess
+from collections import namedtuple
 
 import pytest
 
 from app import catalog, config, worker
+
+shutil_usage = namedtuple("usage", "total used free")
 
 
 @pytest.fixture
@@ -205,3 +208,27 @@ def test_parametros_de_conversion(ffmpeg_falso, tmp_path):
     assert "force_original_aspect_ratio=decrease" in vf and "force_divisible_by=2" in vf
     assert cmd[cmd.index("-fpsmax") + 1] == str(config.MAX_FPS)
     assert cmd[cmd.index("-level") + 1] == "3.1"
+
+
+def test_sin_espacio_no_descarga(monkeypatch, log_capturado):
+    """T-057: por debajo de MIN_FREE_GB el trabajo falla antes de descargar nada."""
+    monkeypatch.setattr(worker, "MIN_FREE_GB", 5.0)
+    monkeypatch.setattr(worker.shutil, "disk_usage",
+                        lambda path: shutil_usage(total=100e9, used=97e9, free=3e9))
+    descargas = []
+    monkeypatch.setattr(worker, "_download", lambda job: descargas.append(job))
+    job_id = procesar()
+    assert descargas == []
+    assert worker.jobs[job_id]["status"] == (
+        "error: sin espacio: quedan 3.0 GB libres en el servidor y el mínimo es 5 GB (MIN_FREE_GB)")
+    for d in (config.MEDIA_DIR, config.THUMBS_DIR, config.TMP_DIR):
+        assert list(d.iterdir()) == []
+    [error] = [r for r in log_capturado.records if r.levelname == "ERROR"]
+    assert "sin espacio" in error.getMessage() and not error.exc_info
+
+
+def test_con_espacio_si_descarga(descarga_falsa, ffmpeg_falso, monkeypatch):
+    monkeypatch.setattr(worker, "MIN_FREE_GB", 5.0)
+    monkeypatch.setattr(worker.shutil, "disk_usage",
+                        lambda path: shutil_usage(total=100e9, used=90e9, free=10e9))
+    assert worker.jobs[procesar()]["status"] == "listo"
