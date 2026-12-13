@@ -52,11 +52,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 
 ### Fase 0 — Repositorio y herramientas
 
-#### [ ] T-001 · Eliminar la carpeta duplicada `multimedia_car/`
+#### [~] T-001 · Eliminar la carpeta duplicada `multimedia_car/`
 - **Prioridad:** P0 · **Depende de:** — · **Archivos:** `multimedia_car/` (sin seguimiento en git)
 - La carpeta es una copia idéntica del repositorio que quedó fuera de git.
 - **Criterios:** `diff -rq --exclude=.git multimedia_car .` no muestra diferencias antes de borrar · la carpeta ya no existe · `git status` está limpio respecto a ella.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [x] T-002 · Añadir el Gradle wrapper
 - **Prioridad:** P0 · **Depende de:** — · **Archivos:** `android/gradlew`, `android/gradlew.bat`, `android/gradle/wrapper/*`
