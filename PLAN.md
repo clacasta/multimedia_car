@@ -120,11 +120,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** no hay avisos de deprecación al arrancar · el panel carga arrancando `uvicorn` desde cualquier directorio.
 - *Asignada:* — · *Notas:* —
 
-#### [~] T-017 · yt-dlp al día y con entorno JavaScript
+#### [x] T-017 · yt-dlp al día y con entorno JavaScript
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/Dockerfile`, `server/README.md`
 - Las versiones recientes de yt-dlp necesitan un entorno JavaScript (Deno) para YouTube. Instalarlo en la imagen y documentar cómo actualizar yt-dlp (reconstruir la imagen o actualizar al arrancar).
 - **Criterios:** un vídeo normal de YouTube se descarga desde el contenedor sin avisos de «JS runtime» · el README explica el procedimiento de actualización.
-- *Asignada:* claude · 2026-12-13 · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* `Dockerfile` copia Deno desde `denoland/deno:bin-2.9.9`; `requirements.txt` fija `yt-dlp[default]==2026.12.12` (incluye `yt-dlp-ejs` 0.9.0). Se fija la versión porque Docker cachea la capa de `pip` y `--build` nunca actualizaba yt-dlp; procedimiento de actualización (y arreglo urgente con `pip install -U` en el contenedor) en `server/README.md`. Verificado en el minipc (Docker 27.4): `yt-dlp -v` muestra `JS runtimes: deno-2.9.9` y resuelve los retos con Deno sin avisos; descarga real por la API (jNQXAC9IVRw) → `listo`, H.264 Main L3.1, miniatura 200, `tmp/` vacío.
 
 #### [H] T-018 · Decidir si `/media` y `/thumbs` piden token
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py`
@@ -302,6 +302,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 |-------|-------|--------|-----------|
 | 2026-12-13 | T-003 | claude | Hecha: secretos fuera del repositorio, en `local.properties`. |
 | 2026-12-13 | T-030 | claude | Hecha: sincronización tolerante a fallos por elemento, con tests. |
+| 2026-12-13 | T-017 | claude | Hecha: Deno en la imagen y yt-dlp fijado y documentado; verificado con Docker en el minipc. |
 | 2026-12-13 | T-010 | claude | Hecha: 32 tests de pytest para catálogo, API y worker, sin red ni ffmpeg. |
 | 2026-12-13 | T-020 | claude | Hecha: tope de volumen dentro de ExoPlayer. |
 | 2026-12-13 | T-002 | claude | Hecha: `./gradlew assembleDebug` compila. |

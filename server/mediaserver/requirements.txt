@@ -1,4 +1,7 @@
 fastapi>=0.115
 uvicorn[standard]>=0.30
-yt-dlp
+# Versión fijada a propósito: Docker guarda en caché esta capa y sin versión
+# `--build` nunca actualizaría yt-dlp. Cómo actualizar: server/README.md.
+# [default] incluye yt-dlp-ejs, los scripts que ejecuta Deno para YouTube.
+yt-dlp[default]==2026.12.12
 pydantic>=2

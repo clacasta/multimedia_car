@@ -24,6 +24,30 @@ Panel de padres: `http://<ip-del-servidor>:8080/`
 
 Todas las rutas `/api` piden la cabecera `X-Token`.
 
+## yt-dlp: mantenerlo al día
+
+YouTube cambia a menudo y una versión antigua de yt-dlp acaba fallando («Sign in to confirm…», formatos que faltan, avisos de *JS runtime*). La imagen trae:
+
+- `yt-dlp[default]` con versión **fijada** en `mediaserver/requirements.txt` (incluye `yt-dlp-ejs`).
+- **Deno** (`/usr/local/bin/deno`), el entorno JavaScript que yt-dlp usa para YouTube, con versión fijada en `ARG DENO_IMAGE` del `Dockerfile`.
+
+La versión está fijada porque Docker reutiliza la capa del `pip install` mientras `requirements.txt` no cambie: sin fijarla, `docker compose up --build` **nunca** actualizaría yt-dlp.
+
+**Actualizar (procedimiento normal):**
+
+1. Mira la última versión en <https://pypi.org/project/yt-dlp/> (o `pip index versions yt-dlp`).
+2. Cambia `yt-dlp[default]==AAAA.MM.DD` en `mediaserver/requirements.txt`.
+3. Si las notas de la versión piden un Deno más nuevo, cambia también `denoland/deno:bin-X.Y.Z` en `mediaserver/Dockerfile` (etiquetas en <https://hub.docker.com/r/denoland/deno/tags>).
+4. Reconstruye: `docker compose up -d --build --pull always` (`--pull` actualiza además la imagen base de Python).
+5. Comprueba que yt-dlp ve Deno: `docker compose exec mediaserver yt-dlp -v --simulate <url-de-youtube> 2>&1 | grep -i "js runtimes"` debe mostrar `deno-…`.
+
+**Arreglo urgente sin tocar el repositorio** (se pierde al reconstruir la imagen):
+
+```bash
+docker compose exec mediaserver pip install -U "yt-dlp[default]"
+docker compose restart mediaserver
+```
+
 ## Datos
 
 Todo se guarda en `server/data/` (catálogo, vídeos y miniaturas), montado como volumen.
