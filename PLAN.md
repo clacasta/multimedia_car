@@ -214,11 +214,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 
 ### Fase 4 — Launcher, bloqueo y menú de padres
 
-#### [ ] T-040 · Bloqueo real como *device owner*
+#### [~] T-040 · Bloqueo real como *device owner*
 - **Prioridad:** P0 · **Depende de:** — · **Archivos:** nuevo `admin/AdminReceiver.kt`, `res/xml/device_admin.xml`, `AndroidManifest.xml`, `MainActivity.kt`
 - Añadir un `DeviceAdminReceiver`. Si la app es *device owner*, llamar a `setLockTaskPackages` con la propia app y Netflix y usar `startLockTask()` sin diálogo. Si no lo es, mantener el comportamiento actual.
 - **Criterios:** como *device owner*, no se puede salir de la app con Atrás + Recientes · Netflix se abre sin quitar el bloqueo · sin *device owner* la app no falla.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
 #### [ ] T-041 · «Desactivar bloqueo» que funcione
 - **Prioridad:** P1 · **Depende de:** T-040 · **Archivos:** `MainActivity.kt`, `ParentActivity.kt`
