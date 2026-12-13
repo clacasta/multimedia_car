@@ -168,11 +168,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 
 ### Fase 2 — Reproductor (app)
 
-#### [ ] T-020 · Límite de volumen permanente
+#### [~] T-020 · Límite de volumen permanente
 - **Prioridad:** P0 · **Depende de:** — · **Archivos:** `android/.../player/PlayerActivity.kt`
 - El límite solo se aplica al abrir el vídeo. Usar `player.volume = MAX_VOLUME_RATIO` para que el sonido nunca pase del 60 % aunque se suba el volumen del sistema.
 - **Criterios:** con el volumen del sistema al máximo, el sonido sale atenuado · se elimina o justifica `limitVolume()`.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
 #### [ ] T-021 · Miniaturas sin tirones
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `android/.../MainActivity.kt`
