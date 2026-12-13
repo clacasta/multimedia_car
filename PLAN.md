@@ -155,11 +155,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** con menos espacio del mínimo el trabajo acaba en «error: sin espacio…» y no se escribe nada en `data/` · `MIN_FREE_GB` documentada.
 - *Asignada:* — · *Notas:* —
 
-#### [~] T-058 · Endurecer la comprobación del token
+#### [x] T-058 · Endurecer la comprobación del token
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py` · **Origen:** análisis del servidor
 - Comparar con `hmac.compare_digest`. Si `API_TOKEN` está vacío, la API queda abierta sin avisar: escribir un aviso claro en el log al arrancar.
 - **Criterios:** con token vacío aparece el aviso en `docker compose logs` · con token configurado, uno incorrecto da 401 y el correcto 200.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* `check_token` compara con `hmac.compare_digest` sobre bytes (tiempo constante; admite cabeceras no ASCII sin fallar). Con `API_TOKEN` vacío, el `lifespan` escribe un WARNING en el logger `mediaserver` (stderr, el mismo que llega a `docker compose logs` según T-014). 4 tests nuevos (54). Verificado con `uvicorn`: token vacío → aviso y API abierta; token definido → sin aviso y 401 sin cabecera.
 
 #### [ ] T-059 · Cadencia uniforme al reducir fotogramas
 - **Prioridad:** P3 · **Depende de:** T-012 · **Archivos:** `server/mediaserver/app/worker.py` · **Origen:** T-012
@@ -331,6 +331,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-058 | claude | Hecha: token comparado en tiempo constante y aviso si está vacío. |
 | 2026-12-14 | T-016 | claude | Hecha: lifespan y ruta absoluta del panel; sin avisos al arrancar. |
 | 2026-12-14 | T-056 | claude | Hecha: la versión del catálogo crece siempre. |
 | 2026-12-14 | T-018, T-019 | orquestador | Decisiones D-1 (sin token: T-018 descartada) y D-2 (se admiten listas: T-019 desbloqueada y detallada). |

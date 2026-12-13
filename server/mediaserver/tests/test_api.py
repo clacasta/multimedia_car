@@ -96,3 +96,28 @@ def test_arranque_llama_al_worker(monkeypatch):
     with TestClient(main.app):
         pass
     assert llamadas == [1]
+
+
+def test_token_correcto_200_e_incorrecto_401(client, auth):
+    """T-058."""
+    assert client.get("/api/catalog", headers=auth).status_code == 200
+    assert client.get("/api/catalog", headers={"X-Token": auth["X-Token"] + "x"}).status_code == 401
+    assert client.get("/api/catalog", headers={"X-Token": auth["X-Token"][:-1]}).status_code == 401
+
+
+def test_token_con_caracteres_raros_no_rompe(client):
+    r = client.get("/api/catalog", headers={"X-Token": "ñandú".encode()})
+    assert r.status_code == 401
+
+
+@pytest.mark.parametrize("token,avisa", [("", True), ("secreto", False)])
+def test_aviso_si_el_token_esta_vacio(monkeypatch, caplog, token, avisa):
+    """T-058: con API_TOKEN vacío se avisa al arrancar."""
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(main, "API_TOKEN", token)
+    monkeypatch.setattr(worker.log, "propagate", True)
+    caplog.set_level("WARNING", logger="mediaserver")
+    with TestClient(main.app):
+        pass
+    assert any("API_TOKEN está vacío" in r.getMessage() for r in caplog.records) is avisa
