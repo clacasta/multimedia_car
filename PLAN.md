@@ -78,11 +78,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 
 ### Fase 1 — Servidor
 
-#### [ ] T-010 · Tests base del servidor
+#### [~] T-010 · Tests base del servidor
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/tests/`, `server/mediaserver/requirements-dev.txt`
 - Tests con `pytest` y `fastapi.testclient` para: `catalog` (añadir, quitar, versión), autenticación por `X-Token` y endpoints de la API. yt-dlp y ffmpeg se simulan (mock).
 - **Criterios:** `pytest` pasa desde `server/mediaserver` · no hace falta red ni ffmpeg para ejecutarlos · `DATA_DIR` apunta a un directorio temporal.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
 #### [x] T-011 · Miniatura robusta para vídeos cortos
 - **Prioridad:** P0 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`
