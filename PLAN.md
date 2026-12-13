@@ -155,11 +155,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** con menos espacio del mínimo el trabajo acaba en «error: sin espacio…» y no se escribe nada en `data/` · `MIN_FREE_GB` documentada.
 - *Asignada:* — · *Notas:* —
 
-#### [ ] T-058 · Endurecer la comprobación del token
+#### [~] T-058 · Endurecer la comprobación del token
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py` · **Origen:** análisis del servidor
 - Comparar con `hmac.compare_digest`. Si `API_TOKEN` está vacío, la API queda abierta sin avisar: escribir un aviso claro en el log al arrancar.
 - **Criterios:** con token vacío aparece el aviso en `docker compose logs` · con token configurado, uno incorrecto da 401 y el correcto 200.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [ ] T-059 · Cadencia uniforme al reducir fotogramas
 - **Prioridad:** P3 · **Depende de:** T-012 · **Archivos:** `server/mediaserver/app/worker.py` · **Origen:** T-012
