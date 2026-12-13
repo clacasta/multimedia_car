@@ -268,11 +268,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** tras usarla, `dumpsys device_policy` ya no muestra *device owner* y `adb uninstall` funciona · la opción no aparece si la app no es *device owner*.
 - *Asignada:* claude · 2026-12-14 · *Notas:* `Kiosk.removeDeviceOwner()` suelta el bloqueo, cancela el desbloqueo pendiente y llama a `clearDeviceOwnerApp()` y a `removeActiveAdmin()` (en API 23, si la app sigue como administrador activo, `adb uninstall` falla con `DELETE_FAILED_DEVICE_POLICY_MANAGER`). Botón «Quitar modo administrador» con confirmación en el menú de padres, solo si la app es *device owner*. Probado en emulador: sin *device owner* tras usarlo, `adb uninstall` funciona y el botón no aparece sin *device owner*.
 
-#### [ ] T-062 · Conceder el permiso de ubicación como *device owner*
+#### [~] T-062 · Conceder el permiso de ubicación como *device owner*
 - **Prioridad:** P2 · **Depende de:** T-040 · **Archivos:** `admin/Kiosk.kt` · **Origen:** T-044
 - La app no pide `ACCESS_COARSE_LOCATION` en tiempo de ejecución (necesario para leer el SSID en Android 6) y la guía lo concede con `adb shell pm grant`. Como *device owner* puede concedérselo sola con `setPermissionGrantState(..., PERMISSION_GRANT_STATE_GRANTED)` (API 23). Quitar el paso de `pm grant` de la guía cuando esté.
 - **Criterios:** tras `dpm set-device-owner` y abrir la app, `dumpsys package` muestra el permiso concedido sin `pm grant` · sin *device owner* no falla.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [ ] T-063 · Firma de release estable
 - **Prioridad:** P2 · **Depende de:** T-003 · **Archivos:** `android/app/build.gradle.kts`, `android/README.md` · **Origen:** T-044
