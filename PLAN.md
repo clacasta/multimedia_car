@@ -58,11 +58,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** `diff -rq --exclude=.git multimedia_car .` no muestra diferencias antes de borrar · la carpeta ya no existe · `git status` está limpio respecto a ella.
 - *Asignada:* — · *Notas:* —
 
-#### [ ] T-002 · Añadir el Gradle wrapper
+#### [~] T-002 · Añadir el Gradle wrapper
 - **Prioridad:** P0 · **Depende de:** — · **Archivos:** `android/gradlew`, `android/gradlew.bat`, `android/gradle/wrapper/*`
 - Sin wrapper no se puede compilar desde la terminal ni en CI. Usar una versión de Gradle compatible con AGP 8.7.3.
 - **Criterios:** `./gradlew assembleDebug` compila desde `android/` · el JAR del wrapper está versionado.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
 #### [ ] T-003 · Sacar los secretos del `build.gradle.kts`
 - **Prioridad:** P1 · **Depende de:** T-002 · **Archivos:** `android/app/build.gradle.kts`, `android/README.md`
