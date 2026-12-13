@@ -14,11 +14,16 @@ class CatalogSyncTest {
 
     @get:Rule val tmp = TemporaryFolder()
 
-    private fun item(id: String) =
-        """{"id":"$id","title":"$id","video":"/media/$id.mp4","thumb":"/thumbs/$id.jpg"}"""
+    private fun item(id: String, size: Long = 1000) =
+        """{"id":"$id","title":"$id","video":"/media/$id.mp4","thumb":"/thumbs/$id.jpg","size":$size}"""
 
     private fun catalog(vararg ids: String) =
         """{"version":7,"items":[${ids.joinToString(",") { item(it) }}]}"""
+
+    private fun catalogWithSizes(vararg items: Pair<String, Long>) =
+        """{"version":7,"items":[${items.joinToString(",") { item(it.first, it.second) }}]}"""
+
+    private val MB = 1024L * 1024
 
     /** Descarga simulada: escribe el archivo salvo para las rutas que fallan. */
     private class FakeServer(var failing: Set<String> = emptySet()) {
@@ -91,8 +96,55 @@ class CatalogSyncTest {
         assertFalse(File(tmp.root, "fuera.mp4").exists())
     }
 
+    @Test
+    fun `sin espacio se salta el elemento y se descargan los que caben`() {
+        val dir = tmp.root
+        var free = 1000 * MB
+        val server = FakeServer()
+        val download: (String, File) -> Unit = { path, target ->
+            server.download(path, target)
+            if (path.endsWith(".mp4")) free -= if ("grande" in path) 800 * MB else 100 * MB
+        }
+
+        val out = CatalogSync(dir, download, freeBytes = { free }, marginBytes = 500 * MB)
+            .apply(catalogWithSizes("grande" to 800 * MB, "peque" to 100 * MB))
+
+        assertEquals(listOf("peque"), out.complete)
+        assertEquals(listOf("grande"), out.noSpace)
+        assertTrue("grande" in out.failed)
+        assertFalse("no se escribe lo que no cabe", File(dir, "grande.mp4").exists())
+        assertFalse("/media/grande.mp4" in server.calls)
+    }
+
+    @Test
+    fun `sin espacio se conserva lo que ya estaba completo`() {
+        val dir = tmp.root
+        File(dir, "a.mp4").writeText("x"); File(dir, "a.jpg").writeText("x")
+        val server = FakeServer()
+
+        val out = CatalogSync(dir, server::download, freeBytes = { 10 * MB }, marginBytes = 500 * MB)
+            .apply(catalog("a", "b"))
+
+        assertEquals(listOf("a"), out.complete)
+        assertEquals(listOf("b"), out.noSpace)
+        assertTrue(server.calls.none { "/a." in it })
+        assertTrue(File(dir, "a.mp4").exists())
+    }
+
+    @Test
+    fun `se borra lo antiguo antes de descargar para hacer sitio`() {
+        val dir = tmp.root
+        val viejo = File(dir, "viejo.mp4").apply { writeText("x") }
+        val server = FakeServer()
+        // Solo hay sitio si el vídeo viejo ya se ha borrado
+        val out = CatalogSync(dir, server::download, freeBytes = { if (viejo.exists()) 0 else 1000 * MB }, marginBytes = 500 * MB)
+            .apply(catalog("nuevo"))
+
+        assertEquals(listOf("nuevo"), out.complete)
+    }
+
     @Test(expected = Exception::class)
     fun `un catalogo ilegible lanza excepcion`() {
-        CatalogSync(tmp.root) { _, _ -> }.apply("<html>error</html>")
+        CatalogSync(tmp.root, download = { _, _ -> }).apply("<html>error</html>")
     }
 }

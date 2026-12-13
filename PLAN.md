@@ -194,11 +194,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** con un elemento que da 404, el resto se descarga y aparece en la tablet · el elemento fallido se reintenta en la siguiente sincronización · un fallo al bajar el propio catálogo sigue devolviendo `retry()`.
 - *Asignada:* claude · 2026-12-13 · *Notas:* Nueva `sync/CatalogSync.kt` (sin dependencias de Android): descarga por elemento capturando errores, guarda el catálogo solo con elementos completos y borra solo lo que ya no está en el remoto. Rechaza ids con caracteres de ruta. `SyncWorker` devuelve `retry()` solo si falla el catálogo, cierra las respuestas con error y escribe `catalog.json` de forma atómica. 5 tests JVM en `CatalogSyncTest` (`./gradlew testDebugUnitTest`).
 
-#### [~] T-031 · Comprobar espacio libre
+#### [x] T-031 · Comprobar espacio libre
 - **Prioridad:** P1 · **Depende de:** T-030 · **Archivos:** `SyncWorker.kt`
 - Antes de cada descarga comprobar que hay espacio para `size` más un margen (p. ej. 500 MB). Si no cabe, saltar ese elemento y anotarlo.
 - **Criterios:** con la microSD casi llena no se escribe un archivo que no quepa · la app sigue funcionando con lo que ya tenía.
-- *Asignada:* claude · 2026-12-13 · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* `CatalogSync` comprueba antes de cada descarga que `usableSpace` de la carpeta (microSD) cubre el `size` del catálogo, más una estimación de la miniatura y 500 MB de margen. Si no cabe, salta el elemento (`Outcome.noSpace`, con el motivo en el log) y sigue con los que caben. Ahora borra lo retirado del catálogo antes de descargar, para hacer sitio, y no vuelve a pedir archivos ya completos. 3 tests nuevos (8 en total).
 
 #### [ ] T-032 · Limpiar descargas a medias
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `SyncWorker.kt`
@@ -306,6 +306,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-13 | T-031 | claude | Hecha: comprobación de espacio libre antes de cada descarga. |
 | 2026-12-13 | T-040 | claude | Hecha: lock task como *device owner*, probado en emulador API 23. Creada T-060. |
 | 2026-12-13 | T-003 | claude | Hecha: secretos fuera del repositorio, en `local.properties`. |
 | 2026-12-13 | T-030 | claude | Hecha: sincronización tolerante a fallos por elemento, con tests. |
