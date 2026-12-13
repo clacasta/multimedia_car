@@ -194,11 +194,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** con un elemento que da 404, el resto se descarga y aparece en la tablet · el elemento fallido se reintenta en la siguiente sincronización · un fallo al bajar el propio catálogo sigue devolviendo `retry()`.
 - *Asignada:* claude · 2026-12-13 · *Notas:* Nueva `sync/CatalogSync.kt` (sin dependencias de Android): descarga por elemento capturando errores, guarda el catálogo solo con elementos completos y borra solo lo que ya no está en el remoto. Rechaza ids con caracteres de ruta. `SyncWorker` devuelve `retry()` solo si falla el catálogo, cierra las respuestas con error y escribe `catalog.json` de forma atómica. 5 tests JVM en `CatalogSyncTest` (`./gradlew testDebugUnitTest`).
 
-#### [ ] T-031 · Comprobar espacio libre
+#### [~] T-031 · Comprobar espacio libre
 - **Prioridad:** P1 · **Depende de:** T-030 · **Archivos:** `SyncWorker.kt`
 - Antes de cada descarga comprobar que hay espacio para `size` más un margen (p. ej. 500 MB). Si no cabe, saltar ese elemento y anotarlo.
 - **Criterios:** con la microSD casi llena no se escribe un archivo que no quepa · la app sigue funcionando con lo que ya tenía.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
 #### [ ] T-032 · Limpiar descargas a medias
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `SyncWorker.kt`
