@@ -76,3 +76,23 @@ def test_panel(client):
     r = client.get("/")
     assert r.status_code == 200
     assert "text/html" in r.headers["content-type"]
+
+
+def test_panel_desde_otro_directorio(client, tmp_path, monkeypatch):
+    """T-016: la ruta del panel no depende del directorio de trabajo."""
+    monkeypatch.chdir(tmp_path)
+    r = client.get("/")
+    assert r.status_code == 200 and "<html" in r.text.lower()
+
+
+def test_arranque_llama_al_worker(monkeypatch):
+    """T-016: el lifespan arranca el worker una vez al iniciar la app."""
+    from fastapi.testclient import TestClient
+
+    from app import main, worker
+
+    llamadas = []
+    monkeypatch.setattr(worker, "start", lambda: llamadas.append(1))
+    with TestClient(main.app):
+        pass
+    assert llamadas == [1]

@@ -114,11 +114,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** reiniciar el contenedor con trabajos pendientes los procesa después · `/api/jobs` muestra el historial tras el reinicio · el historial no crece sin límite.
 - *Asignada:* claude · 2026-12-14 · *Notas:* SQLite en `DATA_DIR/jobs.db` (sin dependencias nuevas); `jobs` sigue siendo la vista en memoria de `/api/jobs` y cada cambio de estado se escribe en los dos. Al arrancar (`_restore`): se vacía `tmp/`, se carga el historial y se reencolan en orden los pendientes; un trabajo interrumpido `MAX_ATTEMPTS` (3) veces pasa a error para no repetirse en bucle. `JOB_HISTORY` (50) en `config.py` y `.env.example`; se recorta al arrancar y tras cada trabajo. 9 tests nuevos (46). Verificado en el minipc: reinicio con un trabajo a mitad de conversión y otro en cola → ambos `listo`, historial visible, recorte con `JOB_HISTORY=2`. Creada T-064.
 
-#### [~] T-016 · Limpieza de FastAPI
+#### [x] T-016 · Limpieza de FastAPI
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py`
 - Sustituir `@app.on_event("startup")` por `lifespan` y servir `panel/index.html` con una ruta absoluta relativa al paquete.
 - **Criterios:** no hay avisos de deprecación al arrancar · el panel carga arrancando `uvicorn` desde cualquier directorio.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* `lifespan` en lugar de `@app.on_event("startup")`; el panel se sirve desde `PANEL`, ruta absoluta calculada desde el paquete. 2 tests nuevos (50); `pytest` ya pasa también desde la raíz del repo. Verificado arrancando `uvicorn` desde otro directorio con `PYTHONWARNINGS=default`: panel 200 y ningún aviso en el log.
 
 #### [x] T-017 · yt-dlp al día y con entorno JavaScript
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/Dockerfile`, `server/README.md`
@@ -331,6 +331,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-016 | claude | Hecha: lifespan y ruta absoluta del panel; sin avisos al arrancar. |
 | 2026-12-14 | T-056 | claude | Hecha: la versión del catálogo crece siempre. |
 | 2026-12-14 | T-018, T-019 | orquestador | Decisiones D-1 (sin token: T-018 descartada) y D-2 (se admiten listas: T-019 desbloqueada y detallada). |
 | 2026-12-14 | T-001 | claude | Hecha: borrada la copia duplicada `multimedia_car/` (clon limpio en `8ee3a50`, nada exclusivo). |

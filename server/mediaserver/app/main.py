@@ -1,3 +1,6 @@
+from contextlib import asynccontextmanager
+from pathlib import Path
+
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -6,7 +9,17 @@ from pydantic import BaseModel
 from . import catalog, worker
 from .config import API_TOKEN, MEDIA_DIR, THUMBS_DIR
 
-app = FastAPI(title="multimedia_car")
+# Ruta absoluta: el panel carga aunque uvicorn se arranque desde otro directorio
+PANEL = Path(__file__).resolve().parent.parent / "panel" / "index.html"
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    worker.start()
+    yield
+
+
+app = FastAPI(title="multimedia_car", lifespan=lifespan)
 
 
 def check_token(x_token: str = Header(default="")) -> None:
@@ -17,11 +30,6 @@ def check_token(x_token: str = Header(default="")) -> None:
 class NewRequest(BaseModel):
     url: str
     category: str = "General"
-
-
-@app.on_event("startup")
-def _startup() -> None:
-    worker.start()
 
 
 @app.get("/api/catalog", dependencies=[Depends(check_token)])
@@ -54,4 +62,4 @@ app.mount("/thumbs", StaticFiles(directory=THUMBS_DIR), name="thumbs")
 
 @app.get("/")
 def panel() -> FileResponse:
-    return FileResponse("panel/index.html")
+    return FileResponse(PANEL)
