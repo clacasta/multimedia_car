@@ -1,0 +1,273 @@
+# Plan de trabajo — multimedia_car
+
+Este archivo es **la fuente única de tareas** del proyecto. Los agentes IA (y las personas) lo leen para elegir trabajo y lo actualizan al terminar. Contexto del sistema: ver `README.md`, `server/README.md` y `android/README.md`.
+
+---
+
+## 1. Protocolo para agentes
+
+### 1.1 Estados
+
+| Marca | Estado | Significado |
+|-------|--------|-------------|
+| `[ ]` | Pendiente | Se puede coger si sus dependencias están en `[x]`. |
+| `[~]` | En curso | Un agente la ha reclamado. No tocarla. |
+| `[x]` | Hecha | Cumple todos los criterios de aceptación. |
+| `[!]` | Bloqueada | No se puede avanzar; el motivo está en *Notas*. |
+| `[H]` | Requiere humano | Necesita hardware real, una cuenta o una decisión del propietario. Los agentes no la cogen. |
+
+### 1.2 Cómo coger una tarea
+
+1. Actualiza tu copia: `git pull --rebase`.
+2. Elige la primera tarea `[ ]` de **mayor prioridad** (P0 > P1 > P2 > P3) cuyas dependencias estén todas en `[x]`. Ante empate, la de ID más bajo.
+3. Reclámala **antes de programar**: cambia `[ ]` por `[~]` y rellena `Asignada: <id-agente> · <AAAA-MM-DD>`.
+4. Haz un commit **solo con ese cambio** (`plan: reclamar T-XXX`) y súbelo. Si el push falla por conflicto, vuelve a leer el plan: si otro agente la reclamó, elige otra.
+5. Trabaja en una rama `tarea/T-XXX-descripcion-corta`.
+
+### 1.3 Cómo cerrar una tarea
+
+1. Comprueba **todos** los criterios de aceptación. Si alguno no se cumple, no la marques como hecha.
+2. Cambia `[~]` por `[x]`, añade en *Notas* un resumen de 1–3 líneas (qué cambió, archivos clave, decisiones tomadas).
+3. Añade una línea al **Registro** (sección 4).
+4. Si durante el trabajo descubres trabajo nuevo, **no lo hagas de paso**: créalo como tarea nueva al final de su fase, con el siguiente ID libre, estado `[ ]` y `Origen: T-XXX`.
+5. Commit del código y del plan juntos: `T-XXX: <resumen>`.
+
+### 1.4 Si te bloqueas
+
+- Marca `[!]`, explica el motivo en *Notas* y, si hace falta una decisión del propietario, añádela a la sección 3 (*Decisiones pendientes*).
+- Si una tarea lleva más de 2 días en `[~]` sin commits, otro agente puede liberarla (volver a `[ ]`) dejando una nota.
+
+### 1.5 Reglas generales
+
+- No cambies el alcance de una tarea ajena. No borres tareas: si ya no aplica, márcala `[x]` con la nota «Descartada: motivo».
+- Respeta las restricciones del hardware: **Android 6.0.1 (API 23), MT8163, 2 GB de RAM**. Toda dependencia nueva debe admitir `minSdk <= 23`.
+- Nunca subas secretos (token, PIN, SSID reales) al repositorio.
+- El servidor debe seguir arrancando con `docker compose up --build` tras cada tarea.
+
+---
+
+## 2. Tareas
+
+Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descripción · **Criterios de aceptación** · *Asignada* · *Notas*.
+
+### Fase 0 — Repositorio y herramientas
+
+#### [ ] T-001 · Eliminar la carpeta duplicada `multimedia_car/`
+- **Prioridad:** P0 · **Depende de:** — · **Archivos:** `multimedia_car/` (sin seguimiento en git)
+- La carpeta es una copia idéntica del repositorio que quedó fuera de git.
+- **Criterios:** `diff -rq --exclude=.git multimedia_car .` no muestra diferencias antes de borrar · la carpeta ya no existe · `git status` está limpio respecto a ella.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-002 · Añadir el Gradle wrapper
+- **Prioridad:** P0 · **Depende de:** — · **Archivos:** `android/gradlew`, `android/gradlew.bat`, `android/gradle/wrapper/*`
+- Sin wrapper no se puede compilar desde la terminal ni en CI. Usar una versión de Gradle compatible con AGP 8.7.3.
+- **Criterios:** `./gradlew assembleDebug` compila desde `android/` · el JAR del wrapper está versionado.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-003 · Sacar los secretos del `build.gradle.kts`
+- **Prioridad:** P1 · **Depende de:** T-002 · **Archivos:** `android/app/build.gradle.kts`, `android/README.md`
+- `SERVER_URL`, `API_TOKEN`, `HOME_WIFI_SSID` y `PARENT_PIN` deben leerse de `android/local.properties` (ya ignorado), con valores por defecto inocuos.
+- **Criterios:** no quedan valores reales en archivos versionados · el README de Android explica qué claves poner en `local.properties` · compila sin `local.properties`.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-004 · Integración continua básica
+- **Prioridad:** P2 · **Depende de:** T-002, T-010 · **Archivos:** `.github/workflows/ci.yml`
+- Un workflow que, en cada push y PR, ejecute los tests del servidor y `assembleDebug` de la app.
+- **Criterios:** el workflow pasa en `main` · falla si fallan los tests o la compilación.
+- *Asignada:* — · *Notas:* —
+
+### Fase 1 — Servidor
+
+#### [ ] T-010 · Tests base del servidor
+- **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/tests/`, `server/mediaserver/requirements-dev.txt`
+- Tests con `pytest` y `fastapi.testclient` para: `catalog` (añadir, quitar, versión), autenticación por `X-Token` y endpoints de la API. yt-dlp y ffmpeg se simulan (mock).
+- **Criterios:** `pytest` pasa desde `server/mediaserver` · no hace falta red ni ffmpeg para ejecutarlos · `DATA_DIR` apunta a un directorio temporal.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-011 · Miniatura robusta para vídeos cortos
+- **Prioridad:** P0 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`
+- Con `-ss 5` un vídeo de menos de 5 s no genera miniatura y la tablet recibe un 404. Calcular el instante como `min(5, duración/2)` o reintentar con `-ss 0`.
+- **Criterios:** un vídeo de 2 s genera `thumbs/<id>.jpg` · si aun así falla, el trabajo termina en error y **no** entra en el catálogo · test que lo cubra (si T-010 está hecha).
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-012 · Limitar la salida a 30 fps
+- **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`, `server/.env.example`
+- `-level 3.1` solo admite 720p a 30 fps. Añadir `fps=30` (configurable con `MAX_FPS`) a la cadena `-vf`, sin subir los fps de vídeos más lentos.
+- **Criterios:** un vídeo de origen a 60 fps sale a 30 fps (`ffprobe`) · uno de 25 fps se queda en 25 fps · `MAX_FPS` documentada en `.env.example`.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-013 · Ruta del archivo descargado fiable
+- **Prioridad:** P2 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`
+- Usar `info["requested_downloads"][0]["filepath"]` en lugar de `prepare_filename` y quitar `writethumbnail`, que descarga una miniatura que no se usa.
+- **Criterios:** el flujo descarga → conversión funciona con un vídeo de formatos separados (vídeo + audio fusionados) · en `data/tmp` no queda nada tras el trabajo.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-014 · Mensajes de error útiles
+- **Prioridad:** P2 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`
+- Cuando ffmpeg falla, guardar en el trabajo las últimas líneas de su stderr y escribir el error en el log del contenedor.
+- **Criterios:** un archivo de entrada corrupto muestra en `/api/jobs` un error que menciona la causa de ffmpeg · el error aparece en `docker compose logs`.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-015 · Persistir la cola de trabajos
+- **Prioridad:** P2 · **Depende de:** T-010 · **Archivos:** `server/mediaserver/app/worker.py`, `config.py`
+- Guardar los trabajos en `DATA_DIR` (JSON o SQLite). Al arrancar, volver a poner en cola los que estaban `en cola`, `descargando` o `convirtiendo`. Conservar solo los N últimos terminados.
+- **Criterios:** reiniciar el contenedor con trabajos pendientes los procesa después · `/api/jobs` muestra el historial tras el reinicio · el historial no crece sin límite.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-016 · Limpieza de FastAPI
+- **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py`
+- Sustituir `@app.on_event("startup")` por `lifespan` y servir `panel/index.html` con una ruta absoluta relativa al paquete.
+- **Criterios:** no hay avisos de deprecación al arrancar · el panel carga arrancando `uvicorn` desde cualquier directorio.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-017 · yt-dlp al día y con entorno JavaScript
+- **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/Dockerfile`, `server/README.md`
+- Las versiones recientes de yt-dlp necesitan un entorno JavaScript (Deno) para YouTube. Instalarlo en la imagen y documentar cómo actualizar yt-dlp (reconstruir la imagen o actualizar al arrancar).
+- **Criterios:** un vídeo normal de YouTube se descarga desde el contenedor sin avisos de «JS runtime» · el README explica el procedimiento de actualización.
+- *Asignada:* — · *Notas:* —
+
+#### [H] T-018 · Decidir si `/media` y `/thumbs` piden token
+- **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py`
+- Hoy cualquiera en la red local puede descargar los vídeos. Ver *Decisiones pendientes* D-1. Cuando haya decisión, pasa a `[ ]`.
+- *Asignada:* — · *Notas:* —
+
+#### [H] T-019 · Listas de reproducción
+- **Prioridad:** P2 · **Depende de:** T-015 · **Archivos:** `server/mediaserver/app/worker.py`, `README.md`
+- El README dice que se descargan listas, pero el código usa `noplaylist`. Ver D-2.
+- *Asignada:* — · *Notas:* —
+
+### Fase 2 — Reproductor (app)
+
+#### [ ] T-020 · Límite de volumen permanente
+- **Prioridad:** P0 · **Depende de:** — · **Archivos:** `android/.../player/PlayerActivity.kt`
+- El límite solo se aplica al abrir el vídeo. Usar `player.volume = MAX_VOLUME_RATIO` para que el sonido nunca pase del 60 % aunque se suba el volumen del sistema.
+- **Criterios:** con el volumen del sistema al máximo, el sonido sale atenuado · se elimina o justifica `limitVolume()`.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-021 · Miniaturas sin tirones
+- **Prioridad:** P2 · **Depende de:** — · **Archivos:** `android/.../MainActivity.kt`
+- Decodificar las miniaturas fuera del hilo principal, con una caché `LruCache`, y no recrear el adaptador en cada `onResume` (actualizar la lista).
+- **Criterios:** no hay lectura de disco en el hilo principal (StrictMode no protesta) · el desplazamiento es fluido con 50 vídeos · no se añaden librerías con `minSdk > 23`.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-022 · Pantalla completa inmersiva
+- **Prioridad:** P2 · **Depende de:** — · **Archivos:** `MainActivity.kt`, `PlayerActivity.kt`
+- Ocultar barra de estado y de navegación (modo inmersivo *sticky*) en el launcher y el reproductor.
+- **Criterios:** en API 23 no se ve la barra de navegación salvo al deslizar desde el borde · vuelve a ocultarse sola.
+- *Asignada:* — · *Notas:* —
+
+### Fase 3 — Sincronización
+
+#### [ ] T-030 · Sincronización tolerante a fallos
+- **Prioridad:** P0 · **Depende de:** — · **Archivos:** `android/.../sync/SyncWorker.kt`, `data/Catalog.kt`
+- Hoy un solo vídeo que falla impide guardar el catálogo nuevo. Capturar errores por elemento, guardar el catálogo con los elementos completos y borrar lo antiguo solo si ya no está en el catálogo remoto.
+- **Criterios:** con un elemento que da 404, el resto se descarga y aparece en la tablet · el elemento fallido se reintenta en la siguiente sincronización · un fallo al bajar el propio catálogo sigue devolviendo `retry()`.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-031 · Comprobar espacio libre
+- **Prioridad:** P1 · **Depende de:** T-030 · **Archivos:** `SyncWorker.kt`
+- Antes de cada descarga comprobar que hay espacio para `size` más un margen (p. ej. 500 MB). Si no cabe, saltar ese elemento y anotarlo.
+- **Criterios:** con la microSD casi llena no se escribe un archivo que no quepa · la app sigue funcionando con lo que ya tenía.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-032 · Limpiar descargas a medias
+- **Prioridad:** P2 · **Depende de:** — · **Archivos:** `SyncWorker.kt`
+- Al empezar cada sincronización, borrar los `.part` que queden.
+- **Criterios:** tras interrumpir una descarga y volver a sincronizar, no queda ningún `.part`.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-033 · Estado de la sincronización en el menú de padres
+- **Prioridad:** P2 · **Depende de:** T-030 · **Archivos:** `SyncWorker.kt`, `parent/ParentActivity.kt`, `activity_parent.xml`
+- Guardar fecha y resultado de la última sincronización (completa, parcial, error, sin Wi-Fi de casa) y mostrarlo junto con el espacio libre de la microSD.
+- **Criterios:** el menú muestra «Última sincronización: <fecha> · <resultado>» y el espacio libre en GB.
+- *Asignada:* — · *Notas:* —
+
+### Fase 4 — Launcher, bloqueo y menú de padres
+
+#### [ ] T-040 · Bloqueo real como *device owner*
+- **Prioridad:** P0 · **Depende de:** — · **Archivos:** nuevo `admin/AdminReceiver.kt`, `res/xml/device_admin.xml`, `AndroidManifest.xml`, `MainActivity.kt`
+- Añadir un `DeviceAdminReceiver`. Si la app es *device owner*, llamar a `setLockTaskPackages` con la propia app y Netflix y usar `startLockTask()` sin diálogo. Si no lo es, mantener el comportamiento actual.
+- **Criterios:** como *device owner*, no se puede salir de la app con Atrás + Recientes · Netflix se abre sin quitar el bloqueo · sin *device owner* la app no falla.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-041 · «Desactivar bloqueo» que funcione
+- **Prioridad:** P1 · **Depende de:** T-040 · **Archivos:** `MainActivity.kt`, `ParentActivity.kt`
+- Hoy `onResume` vuelve a bloquear al cerrar el menú. Guardar un estado «desbloqueado» (con caducidad, p. ej. 15 min o hasta reiniciar) que `onResume` respete, y una opción para volver a bloquear.
+- **Criterios:** tras desactivar, se puede salir a Ajustes · al caducar o al pulsar «Bloquear», el bloqueo vuelve.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-042 · PIN de padres configurable
+- **Prioridad:** P1 · **Depende de:** T-003 · **Archivos:** `ParentActivity.kt`, nuevo `data/ParentPrefs.kt`
+- Permitir cambiar el PIN desde el menú. Guardarlo como hash con sal en `SharedPreferences`. El PIN de compilación solo sirve como valor inicial. Tras 5 intentos fallidos, esperar 1 minuto.
+- **Criterios:** el PIN nuevo funciona tras reiniciar · el PIN en claro no aparece en las preferencias · el bloqueo por intentos funciona.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-043 · Temporizador de uso
+- **Prioridad:** P2 · **Depende de:** T-042 · **Archivos:** `ParentActivity.kt`, `PlayerActivity.kt`, `MainActivity.kt`
+- Desde el menú de padres, fijar un tiempo de uso (p. ej. 30/60/90 min). Al agotarse, el reproductor termina el vídeo actual o se pausa y el launcher muestra una pantalla de «se acabó» que solo se quita con el PIN.
+- **Criterios:** el tiempo cuenta solo con la pantalla encendida · sobrevive a cerrar y abrir la app · se quita con PIN.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-044 · Guía de instalación en la tablet
+- **Prioridad:** P1 · **Depende de:** T-040 · **Archivos:** `android/README.md`
+- Documentar paso a paso: restablecer la tablet, no añadir cuenta de Google antes de `adb shell dpm set-device-owner …`, instalar la app, fijarla como HOME e instalar la versión de Netflix compatible.
+- **Criterios:** la guía incluye cómo **quitar** el *device owner* para volver a la normalidad.
+- *Asignada:* — · *Notas:* —
+
+#### [H] T-045 · Probar Netflix en la bq Aquaris M8
+- **Prioridad:** P1 · **Depende de:** — · **Archivos:** `README.md`
+- Comprobar con la cuenta real qué versión de Netflix funciona en Android 6 y si el plan contratado la admite. Anotar el resultado en *Limitaciones conocidas*.
+- *Asignada:* — · *Notas:* —
+
+### Fase 5 — Panel web y extras
+
+#### [ ] T-050 · Categorías en el launcher
+- **Prioridad:** P2 · **Depende de:** T-021 · **Archivos:** `MainActivity.kt`, layouts
+- Pestañas o filas por categoría con iconos grandes (sin texto, pensado para niños que no leen). La categoría ya llega en el catálogo.
+- **Criterios:** al tocar una categoría solo se ven sus vídeos · con una sola categoría no se muestra el selector.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-051 · Perfiles por niño
+- **Prioridad:** P3 · **Depende de:** T-050, T-015 · **Archivos:** servidor (`catalog.py`, `main.py`, `panel/index.html`) y app
+- Campo `profiles` en cada elemento del catálogo. El panel permite asignar vídeos a niños. La app muestra un selector de perfil con foto/icono al empezar.
+- **Criterios:** cada niño solo ve sus vídeos · el progreso de reanudación es independiente por perfil · los catálogos antiguos sin `profiles` siguen funcionando.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-052 · La tablet informa al servidor
+- **Prioridad:** P3 · **Depende de:** T-033 · **Archivos:** `main.py`, `panel/index.html`, `SyncWorker.kt`
+- Al sincronizar, la tablet envía `POST /api/device` con espacio libre, vídeos presentes y fecha. El panel lo muestra («Espacio libre en la tablet», como promete el README).
+- **Criterios:** el panel muestra los datos de la última sincronización y avisa si el catálogo no cabe.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-053 · Estadísticas de uso
+- **Prioridad:** P3 · **Depende de:** T-052 · **Archivos:** app (registro local) y servidor/panel
+- Registrar en la tablet qué se ve y cuánto tiempo; enviarlo en la sincronización y mostrar un resumen semanal en el panel.
+- **Criterios:** sin conexión los datos se acumulan y se envían después sin duplicarse.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-054 · Reproducción aleatoria y en cadena
+- **Prioridad:** P3 · **Depende de:** T-050 · **Archivos:** `PlayerActivity.kt`, `MainActivity.kt`
+- Botón para reproducir una lista aleatoria de una categoría, encadenando vídeos con `ExoPlayer` (playlist).
+- **Criterios:** al terminar un vídeo empieza el siguiente · respeta el temporizador de T-043 si está hecho.
+- *Asignada:* — · *Notas:* —
+
+---
+
+## 3. Decisiones pendientes (propietario)
+
+| ID | Pregunta | Afecta a | Respuesta |
+|----|----------|----------|-----------|
+| D-1 | ¿Deben `/media` y `/thumbs` exigir token? (Más seguro, pero no se podrán abrir los vídeos directamente desde un navegador.) | T-018 | — |
+| D-2 | ¿Se admiten listas de reproducción de YouTube (cada vídeo como un elemento del catálogo) o se quita la mención del README? | T-019 | — |
+
+Cuando el propietario responda, el agente que lo lea pasa la tarea afectada de `[H]` a `[ ]` y anota la decisión en sus *Notas*.
+
+---
+
+## 4. Registro
+
+Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arriba.
+
+| Fecha | Tarea | Agente | Resultado |
+|-------|-------|--------|-----------|
+| 2026-12-13 | — | claude | Plan inicial creado a partir del análisis del repositorio. |
