@@ -168,11 +168,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 
 ### Fase 2 — Reproductor (app)
 
-#### [~] T-020 · Límite de volumen permanente
+#### [x] T-020 · Límite de volumen permanente
 - **Prioridad:** P0 · **Depende de:** — · **Archivos:** `android/.../player/PlayerActivity.kt`
 - El límite solo se aplica al abrir el vídeo. Usar `player.volume = MAX_VOLUME_RATIO` para que el sonido nunca pase del 60 % aunque se suba el volumen del sistema.
 - **Criterios:** con el volumen del sistema al máximo, el sonido sale atenuado · se elimina o justifica `limitVolume()`.
-- *Asignada:* claude · 2026-12-13 · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* `player.volume = 0.6f` en `PlayerActivity.kt`: ExoPlayer aplica la ganancia al AudioTrack, así que el tope se mantiene aunque se suba el volumen del sistema. Eliminado `limitVolume()` (bajaba el volumen del sistema solo al abrir y se sumaba al tope). Compila; falta comprobarlo de oído en la tablet.
 
 #### [ ] T-021 · Miniaturas sin tirones
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `android/.../MainActivity.kt`
@@ -300,6 +300,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-13 | T-020 | claude | Hecha: tope de volumen dentro de ExoPlayer. |
 | 2026-12-13 | T-002 | claude | Hecha: `./gradlew assembleDebug` compila. |
 | 2026-12-13 | T-012, T-055 | claude | Hechas: salida limitada a 30 fps (`-fpsmax`) y encajada en 1280×720 (nivel 3.1). Creada T-059. |
 | 2026-12-13 | T-011 | claude | Hecha: miniatura robusta para vídeos cortos y publicación atómica de vídeo + miniatura. |

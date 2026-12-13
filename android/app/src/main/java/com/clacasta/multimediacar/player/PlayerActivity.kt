@@ -1,6 +1,5 @@
 package com.clacasta.multimediacar.player
 
-import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
@@ -27,7 +26,6 @@ class PlayerActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         resume = ResumeStore(this)
         videoId = intent.getStringExtra(EXTRA_ID)!!
-        limitVolume()
     }
 
     override fun onStart() {
@@ -35,6 +33,9 @@ class PlayerActivity : AppCompatActivity() {
         val path = intent.getStringExtra(EXTRA_PATH)!!
         player = ExoPlayer.Builder(this).build().also { p ->
             binding.playerView.player = p
+            // Atenúa la señal dentro del propio reproductor: aunque se suba el volumen del
+            // sistema al máximo, el sonido nunca pasa del MAX_VOLUME_RATIO de la salida.
+            p.volume = MAX_VOLUME_RATIO
             p.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path))))
             p.seekTo(resume.get(videoId))
             p.addListener(object : Player.Listener {
@@ -57,19 +58,13 @@ class PlayerActivity : AppCompatActivity() {
         player = null
     }
 
-    /** Limita el volumen al 60 % del máximo. */
-    private fun limitVolume() {
-        val audio = getSystemService(AUDIO_SERVICE) as AudioManager
-        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        val limit = (max * MAX_VOLUME_RATIO).toInt()
-        if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) > limit) {
-            audio.setStreamVolume(AudioManager.STREAM_MUSIC, limit, 0)
-        }
-    }
-
     companion object {
         const val EXTRA_ID = "id"
         const val EXTRA_PATH = "path"
-        private const val MAX_VOLUME_RATIO = 0.6
+        /**
+         * Ganancia lineal aplicada por ExoPlayer (0.0–1.0). Sustituye al antiguo `limitVolume()`,
+         * que solo bajaba el volumen del sistema al abrir el vídeo y se podía volver a subir.
+         */
+        private const val MAX_VOLUME_RATIO = 0.6f
     }
 }
