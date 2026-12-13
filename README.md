@@ -15,6 +15,31 @@ Panel de padres ──> yt-dlp ──> ffmpeg (H.264 720p + AAC) ──> Catálo
                      Netflix: app oficial aparte (necesita internet)
 ```
 
+## Estructura del repositorio
+
+```
+multimedia_car/
+├── server/                  # Servidor casero (Docker en Proxmox)
+│   ├── docker-compose.yml
+│   ├── .env.example
+│   └── mediaserver/
+│       ├── Dockerfile
+│       ├── requirements.txt
+│       ├── app/             # FastAPI: API, cola yt-dlp + ffmpeg, catálogo
+│       └── panel/           # Panel web de padres
+└── android/                 # App de la tablet (Kotlin, minSdk 23)
+    └── app/src/main/
+        ├── java/com/clacasta/multimediacar/
+        │   ├── MainActivity.kt        # Launcher con cuadrícula
+        │   ├── player/                # Reproductor Media3
+        │   ├── sync/                  # SyncWorker
+        │   ├── data/                  # Catálogo y reanudación
+        │   └── parent/                # Menú de padres con PIN
+        └── res/
+```
+
+Cada carpeta tiene su propio README con instrucciones.
+
 ## Componentes
 
 ### Servidor (VM o LXC en Proxmox)

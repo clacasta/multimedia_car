@@ -1,0 +1,56 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.clacasta.multimediacar"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.clacasta.multimediacar"
+        // bq Aquaris M8: Android 6.0.1 (API 23)
+        minSdk = 23
+        targetSdk = 35
+        versionCode = 1
+        versionName = "0.1.0"
+
+        // Dirección del servidor casero y token (ver server/.env)
+        buildConfigField("String", "SERVER_URL", "\"http://192.168.1.10:8080\"")
+        buildConfigField("String", "API_TOKEN", "\"cambia-esto\"")
+        // Nombre de la red Wi-Fi de casa: solo se sincroniza con ella
+        buildConfigField("String", "HOME_WIFI_SSID", "\"MiWifi\"")
+        buildConfigField("String", "PARENT_PIN", "\"1234\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
+        viewBinding = true
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+dependencies {
+    // Comprueba en cada actualización que las librerías mantienen minSdk <= 23
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-ui:1.5.1")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+}

@@ -1,0 +1,15 @@
+import os
+from pathlib import Path
+
+DATA_DIR = Path(os.getenv("DATA_DIR", "/data"))
+MEDIA_DIR = DATA_DIR / "media"
+THUMBS_DIR = DATA_DIR / "thumbs"
+TMP_DIR = DATA_DIR / "tmp"
+CATALOG_FILE = DATA_DIR / "catalog.json"
+
+API_TOKEN = os.getenv("API_TOKEN", "")
+MAX_HEIGHT = int(os.getenv("MAX_HEIGHT", "720"))
+VIDEO_BITRATE = os.getenv("VIDEO_BITRATE", "1500k")
+
+for d in (MEDIA_DIR, THUMBS_DIR, TMP_DIR):
+    d.mkdir(parents=True, exist_ok=True)

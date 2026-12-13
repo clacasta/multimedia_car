@@ -1,0 +1,10 @@
+services:
+  mediaserver:
+    build: ./mediaserver
+    container_name: multimedia_car
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    env_file: .env
+    volumes:
+      - ./data:/data

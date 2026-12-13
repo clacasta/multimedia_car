@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>multimedia_car · Panel de padres</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+  input, select, button { font-size: 1rem; padding: .5rem; }
+  form { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  #url { flex: 1 1 300px; }
+  li { margin: .4rem 0; }
+  .muted { color: #666; font-size: .9rem; }
+</style>
+</head>
+<body>
+<h1>Panel de padres</h1>
+<p class="muted">Añade un enlace de YouTube. El servidor lo descarga, lo convierte y la tablet lo sincroniza al llegar a casa.</p>
+
+<form id="add">
+  <input id="token" type="password" placeholder="Token" required>
+  <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=..." required>
+  <select id="category">
+    <option>Dibujos</option>
+    <option>Música</option>
+    <option>Aprender</option>
+    <option>General</option>
+  </select>
+  <button>Añadir</button>
+</form>
+
+<h2>Trabajos</h2>
+<ul id="jobs"></ul>
+
+<h2>Catálogo</h2>
+<ul id="items"></ul>
+
+<script>
+const tokenInput = document.getElementById('token');
+tokenInput.value = sessionStorage.getItem('token') || '';
+const headers = () => ({ 'Content-Type': 'application/json', 'X-Token': tokenInput.value });
+
+async function refresh() {
+  if (!tokenInput.value) return;
+  const [jobs, cat] = await Promise.all([
+    fetch('/api/jobs', { headers: headers() }).then(r => r.ok ? r.json() : []),
+    fetch('/api/catalog', { headers: headers() }).then(r => r.ok ? r.json() : { items: [] }),
+  ]);
+  const jl = document.getElementById('jobs');
+  jl.replaceChildren(...jobs.map(j => {
+    const li = document.createElement('li');
+    li.textContent = `${j.url} — ${j.status}`;
+    return li;
+  }));
+  const il = document.getElementById('items');
+  const total = cat.items.reduce((s, i) => s + (i.size || 0), 0);
+  il.replaceChildren(...cat.items.map(i => {
+    const li = document.createElement('li');
+    li.textContent = `[${i.category}] ${i.title} `;
+    const del = document.createElement('button');
+    del.textContent = 'Quitar';
+    del.onclick = async () => { await fetch('/api/items/' + i.id, { method: 'DELETE', headers: headers() }); refresh(); };
+    li.append(del);
+    return li;
+  }));
+  const p = document.createElement('li');
+  p.className = 'muted';
+  p.textContent = `Total: ${(total / 1e9).toFixed(2)} GB`;
+  il.append(p);
+}
+
+document.getElementById('add').addEventListener('submit', async e => {
+  e.preventDefault();
+  sessionStorage.setItem('token', tokenInput.value);
+  await fetch('/api/requests', {
+    method: 'POST', headers: headers(),
+    body: JSON.stringify({ url: document.getElementById('url').value, category: document.getElementById('category').value }),
+  });
+  document.getElementById('url').value = '';
+  refresh();
+});
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
