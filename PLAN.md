@@ -78,11 +78,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 
 ### Fase 1 — Servidor
 
-#### [~] T-010 · Tests base del servidor
+#### [x] T-010 · Tests base del servidor
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/tests/`, `server/mediaserver/requirements-dev.txt`
 - Tests con `pytest` y `fastapi.testclient` para: `catalog` (añadir, quitar, versión), autenticación por `X-Token` y endpoints de la API. yt-dlp y ffmpeg se simulan (mock).
 - **Criterios:** `pytest` pasa desde `server/mediaserver` · no hace falta red ni ffmpeg para ejecutarlos · `DATA_DIR` apunta a un directorio temporal.
-- *Asignada:* claude · 2026-12-13 · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* 32 tests en `server/mediaserver/tests/` (`test_catalog`, `test_api`, `test_worker`). `conftest.py` fija `DATA_DIR` temporal y `API_TOKEN` antes de importar `app` (config lee el entorno al importarse), limpia `data/` y la cola en cada test y anula `worker.start` para que no arranque el hilo real. `subprocess.run` y `_download` simulados: cubren también T-011 (instante, reintento, sin entrada si falla) y los parámetros de T-012/T-055. Sección «Tests» en `server/README.md`. Avisos pendientes: `on_event` (T-016) y el de Starlette sobre `httpx`.
 
 #### [x] T-011 · Miniatura robusta para vídeos cortos
 - **Prioridad:** P0 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`
@@ -300,6 +300,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-13 | T-010 | claude | Hecha: 32 tests de pytest para catálogo, API y worker, sin red ni ffmpeg. |
 | 2026-12-13 | T-020 | claude | Hecha: tope de volumen dentro de ExoPlayer. |
 | 2026-12-13 | T-002 | claude | Hecha: `./gradlew assembleDebug` compila. |
 | 2026-12-13 | T-012, T-055 | claude | Hechas: salida limitada a 30 fps (`-fpsmax`) y encajada en 1280×720 (nivel 3.1). Creada T-059. |

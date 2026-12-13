@@ -27,3 +27,13 @@ Todas las rutas `/api` piden la cabecera `X-Token`.
 ## Datos
 
 Todo se guarda en `server/data/` (catálogo, vídeos y miniaturas), montado como volumen.
+
+## Tests
+
+No necesitan red ni ffmpeg (yt-dlp y ffmpeg se simulan) y usan un `DATA_DIR` temporal:
+
+```bash
+cd server/mediaserver
+pip install -r requirements-dev.txt
+pytest
+```
