@@ -167,11 +167,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** 50 fps sale a 25 · 59,94 sale a 29,97 · 60 sale a 30 · 25 se queda en 25.
 - *Asignada:* — · *Notas:* —
 
-#### [ ] T-064 · Evitar vídeos duplicados
+#### [~] T-064 · Evitar vídeos duplicados
 - **Prioridad:** P3 · **Depende de:** T-015 · **Archivos:** `server/mediaserver/app/worker.py`, `main.py`, `panel/index.html` · **Origen:** T-015
 - Pedir dos veces la misma URL descarga y añade el vídeo dos veces al catálogo (ocupa doble en la microSD). Detectar duplicados por el `id` del extractor de yt-dlp (`extractor_key` + `id`), no por la URL, que varía (`youtu.be`, `&t=`, listas…).
 - **Criterios:** pedir un vídeo que ya está en el catálogo o en la cola no crea otro trabajo; la API responde con el trabajo o elemento existente · el panel lo indica · test que lo cubra.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 ### Fase 2 — Reproductor (app)
 
