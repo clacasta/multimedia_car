@@ -143,11 +143,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** un 1920×800 sale a 1280×534 (o similar, dimensiones pares) · un 1920×1080 sale a 1280×720 · un vertical 1080×1920 sale a 404×720 o menos · un 640×360 no se amplía · `MAX_WIDTH` documentada en `.env.example`.
 - *Asignada:* claude · 2026-12-13 · *Notas:* Filtro `scale` con caja `min(MAX_WIDTH,iw)`×`min(MAX_HEIGHT,ih)`, `force_original_aspect_ratio=decrease` y `force_divisible_by=2`; `MAX_WIDTH` en `config.py` y `.env.example`. Verificado: 1920×800→1280×534, 1920×1080→1280×720, 1080×1920→406×720, 640×360 sin cambios; todos ≤3600 MB/fotograma, Main L3.1. El criterio del vertical decía «404×720 o menos»: el valor exacto es 405, ffmpeg lo redondea al par más cercano (406), que cumple el objetivo (1170 MB/fotograma).
 
-#### [~] T-056 · Versión del catálogo siempre creciente
+#### [x] T-056 · Versión del catálogo siempre creciente
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `server/mediaserver/app/catalog.py` · **Origen:** análisis del servidor
 - `version = int(time.time())` repite valor si hay dos cambios en el mismo segundo y la tablet puede no ver el segundo. Usar `max(versión_anterior + 1, int(time.time()))`.
 - **Criterios:** dos `save()` seguidos en el mismo segundo producen versiones distintas y crecientes · test que lo cubra (si T-010 está hecha).
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* `catalog.save` usa `max(versión_anterior + 1, int(time.time()))`: crece aunque haya dos guardados en el mismo segundo o el reloj retroceda. 2 tests nuevos (48). La app aún no lee `version` (aplica el catálogo entero en cada sincronización), así que el cambio no le afecta.
 
 #### [ ] T-057 · Comprobar espacio libre en el servidor
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`, `config.py`, `server/.env.example` · **Origen:** análisis del servidor
@@ -331,6 +331,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-056 | claude | Hecha: la versión del catálogo crece siempre. |
 | 2026-12-14 | T-018, T-019 | orquestador | Decisiones D-1 (sin token: T-018 descartada) y D-2 (se admiten listas: T-019 desbloqueada y detallada). |
 | 2026-12-14 | T-001 | claude | Hecha: borrada la copia duplicada `multimedia_car/` (clon limpio en `8ee3a50`, nada exclusivo). |
 | 2026-12-14 | T-015 | claude | Hecha: cola de trabajos en SQLite que sobrevive a reinicios, con historial acotado. Creada T-064. |

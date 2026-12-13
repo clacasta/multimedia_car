@@ -48,3 +48,24 @@ def test_version_cambia_en_cada_guardado(item, monkeypatch):
 def test_no_quedan_temporales(item):
     catalog.add_item(item)
     assert not config.CATALOG_FILE.with_suffix(".tmp").exists()
+
+
+def test_version_crece_aunque_sea_el_mismo_segundo(item, monkeypatch):
+    """T-056: dos cambios en el mismo segundo dan versiones distintas y crecientes."""
+    monkeypatch.setattr(catalog.time, "time", lambda: 5_000)
+    catalog.add_item(item)
+    primera = catalog.load()["version"]
+    catalog.add_item({**item, "id": "otro"})
+    segunda = catalog.load()["version"]
+    catalog.remove_item("otro")
+    tercera = catalog.load()["version"]
+    assert primera == 5_000
+    assert primera < segunda < tercera
+
+
+def test_version_crece_aunque_el_reloj_retroceda(item, monkeypatch):
+    monkeypatch.setattr(catalog.time, "time", lambda: 9_000)
+    catalog.add_item(item)
+    monkeypatch.setattr(catalog.time, "time", lambda: 1_000)  # p. ej. reloj sin sincronizar
+    catalog.remove_item(item["id"])
+    assert catalog.load()["version"] == 9_001

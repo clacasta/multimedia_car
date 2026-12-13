@@ -15,7 +15,9 @@ def load() -> dict:
 
 
 def save(catalog: dict) -> None:
-    catalog["version"] = int(time.time())
+    # La tablet compara versiones para saber si hay cambios: debe crecer siempre,
+    # aunque haya dos guardados en el mismo segundo o el reloj vaya hacia atrás.
+    catalog["version"] = max(int(catalog.get("version", 0)) + 1, int(time.time()))
     tmp = CATALOG_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp.replace(CATALOG_FILE)
