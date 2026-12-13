@@ -108,11 +108,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** un archivo de entrada corrupto muestra en `/api/jobs` un error que menciona la causa de ffmpeg · el error aparece en `docker compose logs`.
 - *Asignada:* claude · 2026-12-13 · *Notas:* `_run()` ejecuta ffmpeg/ffprobe con `-loglevel error` y, si fallan, lanza `FFmpegError` con las 5 últimas líneas de stderr (`STDERR_LINES`). Logger `mediaserver` con handler propio a stderr: registra inicio, fin y errores (con traza solo si el error es inesperado). Verificado en el minipc: un .mp4 corrupto deja en `/api/jobs` «error: ffmpeg (conversión) falló: … moov atom not found · … Invalid data found when processing input» y la misma línea en `docker compose logs`. 5 tests nuevos (37 en total).
 
-#### [~] T-015 · Persistir la cola de trabajos
+#### [x] T-015 · Persistir la cola de trabajos
 - **Prioridad:** P2 · **Depende de:** T-010 · **Archivos:** `server/mediaserver/app/worker.py`, `config.py`
 - Guardar los trabajos en `DATA_DIR` (JSON o SQLite). Al arrancar, volver a poner en cola los que estaban `en cola`, `descargando` o `convirtiendo`. Conservar solo los N últimos terminados.
 - **Criterios:** reiniciar el contenedor con trabajos pendientes los procesa después · `/api/jobs` muestra el historial tras el reinicio · el historial no crece sin límite.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* SQLite en `DATA_DIR/jobs.db` (sin dependencias nuevas); `jobs` sigue siendo la vista en memoria de `/api/jobs` y cada cambio de estado se escribe en los dos. Al arrancar (`_restore`): se vacía `tmp/`, se carga el historial y se reencolan en orden los pendientes; un trabajo interrumpido `MAX_ATTEMPTS` (3) veces pasa a error para no repetirse en bucle. `JOB_HISTORY` (50) en `config.py` y `.env.example`; se recorta al arrancar y tras cada trabajo. 9 tests nuevos (46). Verificado en el minipc: reinicio con un trabajo a mitad de conversión y otro en cola → ambos `listo`, historial visible, recorte con `JOB_HISTORY=2`. Creada T-064.
 
 #### [ ] T-016 · Limpieza de FastAPI
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py`
@@ -164,6 +164,12 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Prioridad:** P3 · **Depende de:** T-012 · **Archivos:** `server/mediaserver/app/worker.py` · **Origen:** T-012
 - `-fpsmax 30` convierte 50 fps en 30 descartando fotogramas de forma irregular (tirones visibles en travellings) y 59,94 en 30 exactos. Mejor dividir entre el menor entero que deje la frecuencia ≤ `MAX_FPS` (50→25, 59,94→29,97, 60→30), leyendo la frecuencia de origen con `ffprobe`.
 - **Criterios:** 50 fps sale a 25 · 59,94 sale a 29,97 · 60 sale a 30 · 25 se queda en 25.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-064 · Evitar vídeos duplicados
+- **Prioridad:** P3 · **Depende de:** T-015 · **Archivos:** `server/mediaserver/app/worker.py`, `main.py`, `panel/index.html` · **Origen:** T-015
+- Pedir dos veces la misma URL descarga y añade el vídeo dos veces al catálogo (ocupa doble en la microSD). Detectar duplicados por el `id` del extractor de yt-dlp (`extractor_key` + `id`), no por la URL, que varía (`youtu.be`, `&t=`, listas…).
+- **Criterios:** pedir un vídeo que ya está en el catálogo o en la cola no crea otro trabajo; la API responde con el trabajo o elemento existente · el panel lo indica · test que lo cubra.
 - *Asignada:* — · *Notas:* —
 
 ### Fase 2 — Reproductor (app)
@@ -324,6 +330,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-015 | claude | Hecha: cola de trabajos en SQLite que sobrevive a reinicios, con historial acotado. Creada T-064. |
 | 2026-12-14 | T-044 | claude | Hecha: guía de instalación en la tablet, pasos 4–6 probados en emulador. Creadas T-062 y T-063. |
 | 2026-12-14 | T-061 | claude | Hecha: quitar *device owner* desde el menú, probado en emulador. |
 | 2026-12-14 | T-061 | claude | Creada al preparar T-044: en API 23 no hay forma por adb de quitar el *device owner*. |

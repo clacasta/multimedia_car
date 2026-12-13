@@ -2,16 +2,20 @@
 que el MT8163 de la bq Aquaris M8 decodifica por hardware (H.264 + AAC)."""
 import logging
 import queue
+import sqlite3
 import subprocess
 import sys
 import threading
+import time
 import uuid
+from contextlib import closing
 from pathlib import Path
 
 import yt_dlp
 
 from . import catalog
-from .config import MAX_FPS, MAX_HEIGHT, MAX_WIDTH, MEDIA_DIR, THUMBS_DIR, TMP_DIR, VIDEO_BITRATE
+from .config import (JOB_HISTORY, JOBS_DB, MAX_FPS, MAX_HEIGHT, MAX_WIDTH, MEDIA_DIR, THUMBS_DIR,
+                     TMP_DIR, VIDEO_BITRATE)
 
 # Logger propio con salida a stderr: así los errores aparecen en `docker compose logs`
 # sin depender de cómo configure uvicorn el registro.
@@ -26,13 +30,90 @@ if not log.handlers:
 # Líneas finales de stderr de ffmpeg que se guardan en el trabajo
 STDERR_LINES = 5
 
+# Estados de un trabajo sin terminar: al arrancar se vuelven a poner en cola
+PENDING = ("en cola", "descargando", "convirtiendo")
+# Un trabajo interrumpido (p. ej. el contenedor muere a mitad) se reintenta hasta
+# este número de veces; luego se da por fallido para no repetirlo en bucle.
+MAX_ATTEMPTS = 3
+
+# `jobs` es la vista en memoria que sirve /api/jobs; SQLite (JOBS_DB) la conserva
+# entre reinicios. Cada cambio de estado se escribe en los dos.
 jobs: dict[str, dict] = {}
 _queue: "queue.Queue[str]" = queue.Queue()
+_db_lock = threading.Lock()
+
+
+def _db() -> sqlite3.Connection:
+    conn = sqlite3.connect(JOBS_DB, timeout=10)
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS jobs ("
+        " id TEXT PRIMARY KEY, url TEXT NOT NULL, category TEXT NOT NULL,"
+        " status TEXT NOT NULL, created REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0)"
+    )
+    return conn
+
+
+def _sql(query: str, params: tuple = ()) -> list[tuple]:
+    """Ejecuta una consulta en su propia conexión (se usa desde varios hilos)."""
+    with _db_lock, closing(_db()) as conn, conn:
+        return conn.execute(query, params).fetchall()
+
+
+def _save(job: dict) -> None:
+    _sql(
+        "INSERT INTO jobs (id, url, category, status, created) VALUES (?, ?, ?, ?, ?)"
+        " ON CONFLICT(id) DO UPDATE SET status = excluded.status",
+        (job["id"], job["url"], job["category"], job["status"], time.time()),
+    )
+
+
+def _set_status(job: dict, status: str) -> None:
+    job["status"] = status
+    _save(job)
+
+
+def _prune() -> None:
+    """Conserva solo los JOB_HISTORY trabajos terminados más recientes."""
+    marks = ",".join("?" * len(PENDING))
+    old = _sql(
+        f"SELECT id FROM jobs WHERE status NOT IN ({marks})"
+        " ORDER BY created DESC, rowid DESC LIMIT -1 OFFSET ?",
+        (*PENDING, JOB_HISTORY),
+    )
+    for (job_id,) in old:
+        _sql("DELETE FROM jobs WHERE id = ?", (job_id,))
+        jobs.pop(job_id, None)
+
+
+def _restore() -> None:
+    """Carga el historial y vuelve a poner en cola lo que quedó sin terminar."""
+    # Lo que haya en tmp/ es de trabajos interrumpidos: se repiten desde cero.
+    for f in TMP_DIR.iterdir():
+        if f.is_file():
+            f.unlink(missing_ok=True)
+    requeued = 0
+    rows = _sql("SELECT id, url, category, status, attempts FROM jobs ORDER BY created, rowid")
+    for job_id, url, category, status, attempts in rows:
+        job = {"id": job_id, "url": url, "category": category, "status": status}
+        jobs[job_id] = job
+        if status not in PENDING:
+            continue
+        if attempts >= MAX_ATTEMPTS:
+            _set_status(job, f"error: interrumpido {attempts} veces, no se reintenta")
+            log.error("Trabajo %s (%s) descartado tras %d interrupciones", job_id, url, attempts)
+            continue
+        _set_status(job, "en cola")
+        _queue.put(job_id)
+        requeued += 1
+    _prune()
+    log.info("Cola restaurada: %d pendientes, %d en el historial", requeued, len(jobs))
 
 
 def enqueue(url: str, category: str) -> str:
     job_id = uuid.uuid4().hex[:12]
-    jobs[job_id] = {"id": job_id, "url": url, "category": category, "status": "en cola"}
+    job = {"id": job_id, "url": url, "category": category, "status": "en cola"}
+    _save(job)
+    jobs[job_id] = job
     _queue.put(job_id)
     return job_id
 
@@ -122,10 +203,11 @@ def _thumbnail(video: str, dst: Path, duration: float | None) -> None:
 def _process(job_id: str) -> None:
     job = jobs[job_id]
     log.info("Trabajo %s: %s", job_id, job["url"])
+    _sql("UPDATE jobs SET attempts = attempts + 1 WHERE id = ?", (job_id,))
     try:
-        job["status"] = "descargando"
+        _set_status(job, "descargando")
         info, raw = _download(job)
-        job["status"] = "convirtiendo"
+        _set_status(job, "convirtiendo")
         # Todo se genera en tmp/ y solo se publica si vídeo y miniatura están bien:
         # así un fallo no deja archivos huérfanos ni entradas sin miniatura.
         tmp_video = TMP_DIR / f"{job_id}.out.mp4"
@@ -151,16 +233,17 @@ def _process(job_id: str) -> None:
             video.unlink(missing_ok=True)
             thumb.unlink(missing_ok=True)
             raise
-        job["status"] = "listo"
+        _set_status(job, "listo")
         log.info("Trabajo %s listo: %s", job_id, info.get("title", job_id))
     except Exception as exc:  # noqa: BLE001
-        job["status"] = f"error: {exc}"
+        _set_status(job, f"error: {exc}")
         # Traza completa solo para errores inesperados; los de ffmpeg ya traen la causa
         log.error("Trabajo %s (%s) falló: %s", job_id, job["url"], exc,
                   exc_info=not isinstance(exc, (FFmpegError, yt_dlp.utils.DownloadError)))
     finally:
         for f in TMP_DIR.glob(f"{job_id}.*"):
             f.unlink(missing_ok=True)
+        _prune()
 
 
 def _loop() -> None:
@@ -169,4 +252,5 @@ def _loop() -> None:
 
 
 def start() -> None:
+    _restore()
     threading.Thread(target=_loop, daemon=True).start()
