@@ -108,11 +108,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** un archivo de entrada corrupto muestra en `/api/jobs` un error que menciona la causa de ffmpeg · el error aparece en `docker compose logs`.
 - *Asignada:* claude · 2026-12-13 · *Notas:* `_run()` ejecuta ffmpeg/ffprobe con `-loglevel error` y, si fallan, lanza `FFmpegError` con las 5 últimas líneas de stderr (`STDERR_LINES`). Logger `mediaserver` con handler propio a stderr: registra inicio, fin y errores (con traza solo si el error es inesperado). Verificado en el minipc: un .mp4 corrupto deja en `/api/jobs` «error: ffmpeg (conversión) falló: … moov atom not found · … Invalid data found when processing input» y la misma línea en `docker compose logs`. 5 tests nuevos (37 en total).
 
-#### [ ] T-015 · Persistir la cola de trabajos
+#### [~] T-015 · Persistir la cola de trabajos
 - **Prioridad:** P2 · **Depende de:** T-010 · **Archivos:** `server/mediaserver/app/worker.py`, `config.py`
 - Guardar los trabajos en `DATA_DIR` (JSON o SQLite). Al arrancar, volver a poner en cola los que estaban `en cola`, `descargando` o `convirtiendo`. Conservar solo los N últimos terminados.
 - **Criterios:** reiniciar el contenedor con trabajos pendientes los procesa después · `/api/jobs` muestra el historial tras el reinicio · el historial no crece sin límite.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [ ] T-016 · Limpieza de FastAPI
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py`
