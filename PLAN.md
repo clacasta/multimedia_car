@@ -142,11 +142,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** un 1920×800 sale a 1280×534 (o similar, dimensiones pares) · un 1920×1080 sale a 1280×720 · un vertical 1080×1920 sale a 404×720 o menos · un 640×360 no se amplía · `MAX_WIDTH` documentada en `.env.example`.
 - *Asignada:* claude · 2026-12-13 · *Notas:* Filtro `scale` con caja `min(MAX_WIDTH,iw)`×`min(MAX_HEIGHT,ih)`, `force_original_aspect_ratio=decrease` y `force_divisible_by=2`; `MAX_WIDTH` en `config.py` y `.env.example`. Verificado: 1920×800→1280×534, 1920×1080→1280×720, 1080×1920→406×720, 640×360 sin cambios; todos ≤3600 MB/fotograma, Main L3.1. El criterio del vertical decía «404×720 o menos»: el valor exacto es 405, ffmpeg lo redondea al par más cercano (406), que cumple el objetivo (1170 MB/fotograma).
 
-#### [ ] T-056 · Versión del catálogo siempre creciente
+#### [~] T-056 · Versión del catálogo siempre creciente
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `server/mediaserver/app/catalog.py` · **Origen:** análisis del servidor
 - `version = int(time.time())` repite valor si hay dos cambios en el mismo segundo y la tablet puede no ver el segundo. Usar `max(versión_anterior + 1, int(time.time()))`.
 - **Criterios:** dos `save()` seguidos en el mismo segundo producen versiones distintas y crecientes · test que lo cubra (si T-010 está hecha).
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [ ] T-057 · Comprobar espacio libre en el servidor
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`, `config.py`, `server/.env.example` · **Origen:** análisis del servidor
