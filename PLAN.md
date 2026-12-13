@@ -136,6 +136,30 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - El README dice que se descargan listas, pero el código usa `noplaylist`. Ver D-2.
 - *Asignada:* — · *Notas:* —
 
+#### [ ] T-055 · Salida dentro del nivel H.264 3.1 en vídeos panorámicos
+- **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py` · **Origen:** análisis del servidor
+- `scale=-2:min(720,ih)` solo limita el alto: un 1920×800 sale a 1728×720 (4860 macrobloques/fotograma; el nivel 3.1 admite 3600) y el MT8163 puede no decodificarlo. `-level 3.1` en libx264 solo etiqueta, no limita. Encajar en una caja `MAX_WIDTH`×`MAX_HEIGHT` (1280×720) con `force_original_aspect_ratio=decrease:force_divisible_by=2`, sin ampliar vídeos más pequeños.
+- **Criterios:** un 1920×800 sale a 1280×534 (o similar, dimensiones pares) · un 1920×1080 sale a 1280×720 · un vertical 1080×1920 sale a 404×720 o menos · un 640×360 no se amplía · `MAX_WIDTH` documentada en `.env.example`.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-056 · Versión del catálogo siempre creciente
+- **Prioridad:** P2 · **Depende de:** — · **Archivos:** `server/mediaserver/app/catalog.py` · **Origen:** análisis del servidor
+- `version = int(time.time())` repite valor si hay dos cambios en el mismo segundo y la tablet puede no ver el segundo. Usar `max(versión_anterior + 1, int(time.time()))`.
+- **Criterios:** dos `save()` seguidos en el mismo segundo producen versiones distintas y crecientes · test que lo cubra (si T-010 está hecha).
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-057 · Comprobar espacio libre en el servidor
+- **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`, `config.py`, `server/.env.example` · **Origen:** análisis del servidor
+- Antes de descargar, comprobar con `shutil.disk_usage(DATA_DIR)` que queda un mínimo configurable (`MIN_FREE_GB`, p. ej. 5). Si no, el trabajo termina en error sin descargar.
+- **Criterios:** con menos espacio del mínimo el trabajo acaba en «error: sin espacio…» y no se escribe nada en `data/` · `MIN_FREE_GB` documentada.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-058 · Endurecer la comprobación del token
+- **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py` · **Origen:** análisis del servidor
+- Comparar con `hmac.compare_digest`. Si `API_TOKEN` está vacío, la API queda abierta sin avisar: escribir un aviso claro en el log al arrancar.
+- **Criterios:** con token vacío aparece el aviso en `docker compose logs` · con token configurado, uno incorrecto da 401 y el correcto 200.
+- *Asignada:* — · *Notas:* —
+
 ### Fase 2 — Reproductor (app)
 
 #### [ ] T-020 · Límite de volumen permanente
@@ -270,4 +294,5 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-13 | T-055…T-058 | claude | Creadas a partir del análisis del servidor (IDs tras T-054 porque T-020 ya existe; ubicadas en la Fase 1). |
 | 2026-12-13 | — | claude | Plan inicial creado a partir del análisis del repositorio. |
