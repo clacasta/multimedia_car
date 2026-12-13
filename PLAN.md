@@ -161,11 +161,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** con token vacío aparece el aviso en `docker compose logs` · con token configurado, uno incorrecto da 401 y el correcto 200.
 - *Asignada:* claude · 2026-12-14 · *Notas:* `check_token` compara con `hmac.compare_digest` sobre bytes (tiempo constante; admite cabeceras no ASCII sin fallar). Con `API_TOKEN` vacío, el `lifespan` escribe un WARNING en el logger `mediaserver` (stderr, el mismo que llega a `docker compose logs` según T-014). 4 tests nuevos (54). Verificado con `uvicorn`: token vacío → aviso y API abierta; token definido → sin aviso y 401 sin cabecera.
 
-#### [~] T-059 · Cadencia uniforme al reducir fotogramas
+#### [x] T-059 · Cadencia uniforme al reducir fotogramas
 - **Prioridad:** P3 · **Depende de:** T-012 · **Archivos:** `server/mediaserver/app/worker.py` · **Origen:** T-012
 - `-fpsmax 30` convierte 50 fps en 30 descartando fotogramas de forma irregular (tirones visibles en travellings) y 59,94 en 30 exactos. Mejor dividir entre el menor entero que deje la frecuencia ≤ `MAX_FPS` (50→25, 59,94→29,97, 60→30), leyendo la frecuencia de origen con `ffprobe`.
 - **Criterios:** 50 fps sale a 25 · 59,94 sale a 29,97 · 60 sale a 30 · 25 se queda en 25.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* `_fps_filter()` lee `r_frame_rate`/`avg_frame_rate` con `ffprobe`, las ajusta a la frecuencia estándar más cercana (un .mkv da 19001/317 por 60000/1001) y divide por el menor entero que deja la salida ≤ `MAX_FPS` (50→25, 59,94→29,97, 60→30, 120→30, 48→24). Hallazgo al medir: con `fps=` solo, 60→30 seguía irregular porque las marcas de tiempo del .mkv van en ms; en fuentes de frecuencia constante se renumeran antes con `settb=1/fps,setpts=STARTPTS+N`. Las de frecuencia variable usan `fps=` por marcas de tiempo (no desincroniza el audio) y, sin dato válido, queda `-fpsmax`. Medido con salida sin pérdidas (ffmpeg 8): salto constante entre fotogramas conservados en todas las frecuencias (antes 1-2-3). En la imagen Docker (ffmpeg 7.1), conversión completa con audio: vídeo y audio acaban a ≤21 ms (menos de un fotograma). 13 tests nuevos (87).
 
 #### [x] T-064 · Evitar vídeos duplicados
 - **Prioridad:** P3 · **Depende de:** T-015 · **Archivos:** `server/mediaserver/app/worker.py`, `main.py`, `panel/index.html` · **Origen:** T-015
@@ -343,6 +343,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-059 | claude | Hecha: reducción de fotogramas con cadencia uniforme (50→25, 59,94→29,97…). |
 | 2026-12-14 | T-060 | claude | Hecha: HOME fijada por política de *device owner*, probada en emulador. |
 | 2026-12-14 | T-062 | claude | Hecha: permiso de ubicación concedido por la propia app como *device owner*. |
 | 2026-12-14 | T-066, T-067 | claude | Prueba en la tablet: T-066 hecha (trampolín HOME para que el bloqueo se mantenga en la bq; el commit se publicó como «T-064» por un ID duplicado); creada T-067 (añadir invitado desde la pantalla de bloqueo). |

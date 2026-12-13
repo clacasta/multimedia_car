@@ -22,12 +22,14 @@ def descarga_falsa(monkeypatch):
 @pytest.fixture
 def ffmpeg_falso(monkeypatch):
     """Simula ffmpeg/ffprobe. `fallos_miniatura` = intentos de miniatura que no escriben nada."""
-    estado = {"fallos_miniatura": 0, "llamadas": [], "duracion": "12.0"}
+    estado = {"fallos_miniatura": 0, "llamadas": [], "duracion": "12.0",
+              "fps": "r_frame_rate=25/1\navg_frame_rate=25/1"}
 
     def run(cmd, **kwargs):
         estado["llamadas"].append(cmd)
         if cmd[0] == "ffprobe":
-            return subprocess.CompletedProcess(cmd, 0, (estado["duracion"] + "\n").encode(), b"")
+            salida = estado["fps"] if "stream=r_frame_rate,avg_frame_rate" in cmd else estado["duracion"]
+            return subprocess.CompletedProcess(cmd, 0, (salida + "\n").encode(), b"")
         dst = cmd[-1]
         if dst.endswith(".jpg"):
             if estado["fallos_miniatura"] > 0:
@@ -203,7 +205,8 @@ def test_fallo_de_descarga(monkeypatch):
 def test_parametros_de_conversion(ffmpeg_falso, tmp_path):
     """T-012 y T-055: caja 1280x720 sin ampliar y límite de fps sin subir los lentos."""
     worker._transcode(str(tmp_path / "in.mkv"), str(tmp_path / "out.mp4"))
-    [cmd] = ffmpeg_falso["llamadas"]
+    probe, cmd = ffmpeg_falso["llamadas"]  # T-059: primero se mide la frecuencia de origen
+    assert probe[0] == "ffprobe"
     vf = cmd[cmd.index("-vf") + 1]
     assert f"min({config.MAX_WIDTH},iw)" in vf and f"min({config.MAX_HEIGHT},ih)" in vf
     assert "force_original_aspect_ratio=decrease" in vf and "force_divisible_by=2" in vf
@@ -233,3 +236,48 @@ def test_con_espacio_si_descarga(descarga_falsa, ffmpeg_falso, monkeypatch):
     monkeypatch.setattr(worker.shutil, "disk_usage",
                         lambda path: shutil_usage(total=100e9, used=90e9, free=10e9))
     assert worker.jobs[procesar()]["status"] == "listo"
+
+
+CFR = "settb={tb},setpts=STARTPTS+N,fps={fps},"
+
+
+@pytest.mark.parametrize("origen,filtro", [
+    ("r_frame_rate=50/1\navg_frame_rate=50/1", CFR.format(tb="1/50", fps="25/1")),
+    ("r_frame_rate=60000/1001\navg_frame_rate=60000/1001", CFR.format(tb="1001/60000", fps="30000/1001")),
+    # medida imprecisa de un .mkv: se ajusta a 60000/1001
+    ("r_frame_rate=19001/317\navg_frame_rate=19001/317", CFR.format(tb="1001/60000", fps="30000/1001")),
+    ("r_frame_rate=60/1\navg_frame_rate=60/1", CFR.format(tb="1/60", fps="30/1")),
+    ("r_frame_rate=120/1\navg_frame_rate=120/1", CFR.format(tb="1/120", fps="30/1")),
+    ("r_frame_rate=48/1\navg_frame_rate=48/1", CFR.format(tb="1/48", fps="24/1")),
+    ("r_frame_rate=25/1\navg_frame_rate=25/1", ""),
+    ("r_frame_rate=30000/1001\navg_frame_rate=30000/1001", ""),
+    ("r_frame_rate=30/1\navg_frame_rate=30/1", ""),
+    # r_frame_rate absurdo (base de tiempos): se usa la media, como frecuencia variable
+    ("r_frame_rate=1000/1\navg_frame_rate=50/1", "fps=25/1,"),
+    # frecuencia variable (media muy distinta de la nominal): sin renumerar
+    ("r_frame_rate=60/1\navg_frame_rate=4000/77", "fps=30/1,"),
+    # sin dato válido: sin filtro (queda -fpsmax)
+    ("r_frame_rate=0/0\navg_frame_rate=0/0", ""),
+])
+def test_cadencia_uniforme(ffmpeg_falso, tmp_path, origen, filtro):
+    """T-059: se divide la frecuencia por un entero en lugar de descartar fotogramas al azar."""
+    ffmpeg_falso["fps"] = origen
+    worker._transcode(str(tmp_path / "in.mkv"), str(tmp_path / "out.mp4"))
+    cmd = ffmpeg_falso["llamadas"][-1]
+    vf = cmd[cmd.index("-vf") + 1]
+    assert vf.startswith(filtro + "scale=")
+    assert cmd[cmd.index("-fpsmax") + 1] == str(config.MAX_FPS)
+
+
+def test_cadencia_si_ffprobe_falla(monkeypatch, tmp_path):
+    llamadas = []
+
+    def run(cmd, **kw):
+        llamadas.append(cmd)
+        code = 1 if cmd[0] == "ffprobe" else 0
+        return subprocess.CompletedProcess(cmd, code, b"", b"sin flujo de video")
+
+    monkeypatch.setattr(worker.subprocess, "run", run)
+    worker._transcode(str(tmp_path / "in.mkv"), str(tmp_path / "out.mp4"))
+    vf = llamadas[-1][llamadas[-1].index("-vf") + 1]
+    assert vf.startswith("scale=")

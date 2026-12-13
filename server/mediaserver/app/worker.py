@@ -2,6 +2,7 @@
 que el MT8163 de la bq Aquaris M8 decodifica por hardware (H.264 + AAC)."""
 import itertools
 import logging
+import math
 import queue
 import shutil
 import sqlite3
@@ -11,6 +12,7 @@ import threading
 import time
 import uuid
 from contextlib import closing
+from fractions import Fraction
 from pathlib import Path
 
 import yt_dlp
@@ -275,16 +277,77 @@ def _run(cmd: list[str], what: str) -> subprocess.CompletedProcess:
     return result
 
 
+# Frecuencias habituales: lo que mide ffprobe se ajusta a la más cercana
+# (un .mkv puede dar 19001/317 en lugar de 60000/1001).
+STANDARD_RATES = [Fraction(n, d) for n, d in (
+    (24000, 1001), (24, 1), (25, 1), (30000, 1001), (30, 1), (48, 1), (50, 1),
+    (60000, 1001), (60, 1), (100, 1), (120000, 1001), (120, 1))]
+
+
+def _parse_rate(value: str) -> Fraction | None:
+    try:
+        fps = Fraction(value)
+    except (ValueError, ZeroDivisionError):
+        return None
+    if not 1 <= fps <= 240:
+        return None  # absurda (p. ej. la base de tiempos de algunos webm)
+    nearest = min(STANDARD_RATES, key=lambda std: abs(std - fps))
+    return nearest if abs(nearest - fps) / fps < Fraction(1, 2000) else fps
+
+
+def _probe_fps(src: str) -> tuple[Fraction | None, Fraction | None]:
+    """(r_frame_rate, avg_frame_rate) del vídeo de origen; None si no son válidas."""
+    cmd = ["ffprobe", "-v", "error", "-select_streams", "v:0",
+           "-show_entries", "stream=r_frame_rate,avg_frame_rate", "-of", "default=noprint_wrappers=1", src]
+    try:
+        out = _run(cmd, "ffprobe").stdout.decode("utf-8", errors="replace")
+    except FFmpegError:
+        return None, None  # sin vídeo o ilegible: la conversión dará el error con su causa
+    rates = dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
+    return _parse_rate(rates.get("r_frame_rate", "")), _parse_rate(rates.get("avg_frame_rate", ""))
+
+
+def _target_fps(src_fps: Fraction | None) -> Fraction | None:
+    """Frecuencia de salida si hay que reducirla: la de origen dividida por el menor
+    entero que la deja <= MAX_FPS (50→25, 59,94→29,97, 60→30, 120→30). Así se
+    descarta siempre el mismo número de fotogramas y el movimiento no da tirones.
+    None si no hace falta reducir (o no se conoce la de origen)."""
+    if not src_fps or src_fps <= MAX_FPS:
+        return None
+    return src_fps / math.ceil(src_fps / MAX_FPS)
+
+
+def _fps_filter(src: str) -> str:
+    """Prefijo de -vf que reduce la frecuencia con cadencia uniforme ("" si no hace falta)."""
+    r, avg = _probe_fps(src)
+    nominal = r or avg
+    target = _target_fps(nominal)
+    if not target:
+        return ""
+    fps = f"fps={target.numerator}/{target.denominator},"
+    # Frecuencia constante: se renumeran las marcas de tiempo con una base exacta
+    # (1/fps). Las del .mkv van en ms y 1/60 s no lo es: con ese redondeo, fps= elige
+    # fotogramas irregulares (1-2-3) en vez de uno de cada dos.
+    constant = r and avg and abs(r - avg) / r < Fraction(1, 200)
+    if constant:
+        return f"settb={nominal.denominator}/{nominal.numerator},setpts=STARTPTS+N," + fps
+    # Frecuencia variable: renumerar desincronizaría el audio; fps= por marcas de tiempo.
+    return fps
+
+
 def _transcode(src: str, dst: str) -> None:
+    fps_filter = _fps_filter(src)
     cmd = [
         # -loglevel error: stderr solo trae errores, que es lo que se guarda si falla
         "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", src,
         # Encaja en MAX_WIDTH x MAX_HEIGHT sin ampliar: el nivel 3.1 admite como mucho
         # 3600 macrobloques por fotograma (1280x720), y -level solo etiqueta, no limita.
-        "-vf", (f"scale=w='min({MAX_WIDTH},iw)':h='min({MAX_HEIGHT},ih)'"
+        # fps= antes de escalar: menos fotogramas que redimensionar.
+        "-vf", (f"{fps_filter}scale=w='min({MAX_WIDTH},iw)':h='min({MAX_HEIGHT},ih)'"
                 ":force_original_aspect_ratio=decrease:force_divisible_by=2"),
-        # Nivel 3.1 a 720p = 30 fps como mucho. -fpsmax baja los vídeos más rápidos
-        # y deja como están los más lentos (fps=N los subiría duplicando fotogramas).
+        # Nivel 3.1 a 720p = 30 fps como mucho. La reducción la hace fps= (cadencia
+        # uniforme); -fpsmax queda de red si no se pudo leer la frecuencia de origen.
+        # Nunca fps=MAX_FPS a secas: subiría los vídeos lentos duplicando fotogramas.
         "-fpsmax", str(MAX_FPS),
         "-c:v", "libx264", "-profile:v", "main", "-level", "3.1",
         "-preset", "veryfast", "-b:v", VIDEO_BITRATE, "-maxrate", VIDEO_BITRATE, "-bufsize", "3000k",
