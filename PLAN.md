@@ -70,11 +70,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** no quedan valores reales en archivos versionados · el README de Android explica qué claves poner en `local.properties` · compila sin `local.properties`.
 - *Asignada:* claude · 2026-12-13 · *Notas:* `app/build.gradle.kts` lee `SERVER_URL`, `API_TOKEN`, `HOME_WIFI_SSID` y `PARENT_PIN` de `android/local.properties` (o de `-P` en Gradle, para CI), escapando comillas y barras. Por defecto: token y SSID vacíos; con SSID vacío `SyncWorker` no sincroniza. Nuevo `android/local.properties.example` y tabla de claves en el README. Probado compilando con y sin `local.properties`.
 
-#### [~] T-004 · Integración continua básica
+#### [x] T-004 · Integración continua básica
 - **Prioridad:** P2 · **Depende de:** T-002, T-010 · **Archivos:** `.github/workflows/ci.yml`
 - Un workflow que, en cada push y PR, ejecute los tests del servidor y `assembleDebug` de la app.
 - **Criterios:** el workflow pasa en `main` · falla si fallan los tests o la compilación.
-- *Asignada:* claude · 2026-12-13 · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* `.github/workflows/ci.yml` con tres trabajos en paralelo en cada push y PR: `pytest` del servidor (Python 3.12), construcción de la imagen Docker con caché de GitHub y comprobación de deno/yt-dlp/ffmpeg/ffprobe dentro, y `assembleDebug testDebugUnitTest` de la app (JDK 17, sin `local.properties`). Verificado: verde en la rama de la tarea (≈2 min 15 s); una rama desechable con un test roto y un error de Kotlin puso en rojo «pytest» y «app» (borrada después).
 
 ### Fase 1 — Servidor
 
@@ -306,6 +306,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-13 | T-004 | claude | Hecha: CI con tests del servidor, imagen Docker y compilación + tests de la app. |
 | 2026-12-13 | T-031 | claude | Hecha: comprobación de espacio libre antes de cada descarga. |
 | 2026-12-13 | T-040 | claude | Hecha: lock task como *device owner*, probado en emulador API 23. Creada T-060. |
 | 2026-12-13 | T-003 | claude | Hecha: secretos fuera del repositorio, en `local.properties`. |
