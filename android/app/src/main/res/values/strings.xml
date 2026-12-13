@@ -10,4 +10,14 @@
     <string name="lock_status_locked">Bloqueo activado</string>
     <string name="lock_status_unlocked">Bloqueo desactivado: vuelve en %1$d min o al reiniciar</string>
     <string name="unlocked_toast">Bloqueo desactivado durante %1$d min</string>
+    <string name="change_pin">Cambiar PIN</string>
+    <string name="pin_new">PIN nuevo</string>
+    <string name="pin_repeat">Repite el PIN</string>
+    <string name="save">Guardar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="pin_changed">PIN cambiado</string>
+    <string name="pin_mismatch">Los PIN no coinciden</string>
+    <string name="pin_invalid">El PIN debe tener entre %1$d y %2$d cifras</string>
+    <string name="pin_wrong">PIN incorrecto. Quedan %1$d intentos</string>
+    <string name="pin_locked_out">Demasiados intentos. Espera %1$d s</string>
 </resources>

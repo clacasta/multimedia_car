@@ -6,15 +6,16 @@ import android.provider.Settings
 import android.view.View
 import android.text.InputType
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import com.clacasta.multimediacar.BuildConfig
 import com.clacasta.multimediacar.R
 import com.clacasta.multimediacar.admin.UnlockState
 import com.clacasta.multimediacar.data.Catalog
+import com.clacasta.multimediacar.data.ParentPrefs
 import com.clacasta.multimediacar.databinding.ActivityParentBinding
 import com.clacasta.multimediacar.sync.SyncWorker
 
@@ -22,15 +23,22 @@ import com.clacasta.multimediacar.sync.SyncWorker
 class ParentActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityParentBinding
+    private lateinit var pin: ParentPrefs
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityParentBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.root.visibility = View.INVISIBLE // nada del menú a la vista hasta acertar el PIN
+        pin = ParentPrefs.from(this)
         askPin()
     }
 
     private fun askPin() {
+        val wait = pin.lockoutRemainingMs()
+        if (wait > 0) {
+            toast(getString(R.string.pin_locked_out, seconds(wait))); finish(); return
+        }
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
         }
@@ -39,13 +47,22 @@ class ParentActivity : AppCompatActivity() {
             .setView(input)
             .setCancelable(false)
             .setPositiveButton("Entrar") { _, _ ->
-                if (input.text.toString() == BuildConfig.PARENT_PIN) showMenu() else finish()
+                when (val r = pin.check(input.text.toString())) {
+                    ParentPrefs.Result.Ok -> showMenu()
+                    is ParentPrefs.Result.Wrong -> {
+                        toast(getString(R.string.pin_wrong, r.attemptsLeft)); finish()
+                    }
+                    is ParentPrefs.Result.LockedOut -> {
+                        toast(getString(R.string.pin_locked_out, seconds(r.waitMs))); finish()
+                    }
+                }
             }
             .setNegativeButton("Cancelar") { _, _ -> finish() }
             .show()
     }
 
     private fun showMenu() {
+        binding.root.visibility = View.VISIBLE
         val items = Catalog.localItems(this)
         val gb = items.sumOf { it.size } / 1e9
         binding.info.text = "%d vídeos · %.2f GB".format(items.size, gb)
@@ -67,9 +84,40 @@ class ParentActivity : AppCompatActivity() {
         binding.openSettings.setOnClickListener {
             startActivity(Intent(Settings.ACTION_SETTINGS))
         }
+        binding.changePin.setOnClickListener { askNewPin() }
         binding.close.setOnClickListener { finish() }
         showLockStatus()
     }
+
+    private fun askNewPin() {
+        fun pinField(hint: Int) = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            setHint(hint)
+        }
+        val first = pinField(R.string.pin_new)
+        val second = pinField(R.string.pin_repeat)
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(first); addView(second)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.change_pin)
+            .setView(form)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val a = first.text.toString()
+                when {
+                    !ParentPrefs.isValidPin(a) -> toast(getString(R.string.pin_invalid, ParentPrefs.MIN_LENGTH, ParentPrefs.MAX_LENGTH))
+                    a != second.text.toString() -> toast(getString(R.string.pin_mismatch))
+                    else -> { pin.setPin(a); toast(getString(R.string.pin_changed)) }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    private fun seconds(ms: Long) = ((ms + 999) / 1000).toInt()
 
     private fun showLockStatus() {
         val remaining = UnlockState.remainingMs(this)

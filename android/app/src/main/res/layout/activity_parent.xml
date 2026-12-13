@@ -46,6 +46,13 @@
         android:visibility="gone" />
 
     <Button
+        android:id="@+id/changePin"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="@string/change_pin" />
+
+    <Button
         android:id="@+id/close"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

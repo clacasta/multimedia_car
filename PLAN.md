@@ -226,11 +226,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** tras desactivar, se puede salir a Ajustes · al caducar o al pulsar «Bloquear», el bloqueo vuelve.
 - *Asignada:* claude · 2026-12-13 · *Notas:* Nuevo `admin/UnlockState.kt`: desbloqueo temporal en `SharedPreferences` que caduca a los 15 min o al reiniciar (compara la hora de arranque) y programa con `setExact` una alarma que trae el launcher al caducar. `MainActivity.onResume` no bloquea mientras siga desbloqueado. El menú de padres muestra el estado, «Abrir Ajustes» y «Bloquear». 6 tests JVM. Probado en emulador API 23: desactivar → Ajustes → Inicio sigue desbloqueado; «Bloquear» vuelve a `LOCKED`; al caducar (también tras matar el proceso) vuelve a `LOCKED`. La alarma se ve en `dumpsys alarm`, pero no se ha esperado a que se dispare.
 
-#### [~] T-042 · PIN de padres configurable
+#### [x] T-042 · PIN de padres configurable
 - **Prioridad:** P1 · **Depende de:** T-003 · **Archivos:** `ParentActivity.kt`, nuevo `data/ParentPrefs.kt`
 - Permitir cambiar el PIN desde el menú. Guardarlo como hash con sal en `SharedPreferences`. El PIN de compilación solo sirve como valor inicial. Tras 5 intentos fallidos, esperar 1 minuto.
 - **Criterios:** el PIN nuevo funciona tras reiniciar · el PIN en claro no aparece en las preferencias · el bloqueo por intentos funciona.
-- *Asignada:* claude · 2026-12-13 · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* Nuevo `data/ParentPrefs.kt`: PIN como hash PBKDF2-HMAC-SHA1 (10 000 iteraciones; SHA-256 exige API 26) con sal aleatoria, comparado en tiempo constante. `PARENT_PIN` de compilación solo vale hasta el primer cambio. Tras 5 fallos, espera de 1 min (acotada si el reloj se atrasa). Menú: «Cambiar PIN» (4–8 cifras, con confirmación) y contenido oculto hasta acertar el PIN. 9 tests JVM. Probado en emulador: PIN nuevo válido tras reiniciar y viejo rechazado; `parent.xml` solo guarda hash y sal; bloqueo de 1 min tras 5 fallos.
 
 #### [ ] T-043 · Temporizador de uso
 - **Prioridad:** P2 · **Depende de:** T-042 · **Archivos:** `ParentActivity.kt`, `PlayerActivity.kt`, `MainActivity.kt`
@@ -306,6 +306,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-042 | claude | Hecha: PIN configurable con hash y sal y bloqueo por intentos, probado en emulador. |
 | 2026-12-13 | T-013, T-014 | claude | Hechas: ruta real del archivo descargado y errores de ffmpeg con causa en el trabajo y en el log. |
 | 2026-12-13 | T-041 | claude | Hecha: desbloqueo temporal (15 min o reinicio) y botón «Bloquear», probado en emulador. |
 | 2026-12-13 | T-004 | claude | Hecha: CI con tests del servidor, imagen Docker y compilación + tests de la app. |
