@@ -114,11 +114,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** reiniciar el contenedor con trabajos pendientes los procesa después · `/api/jobs` muestra el historial tras el reinicio · el historial no crece sin límite.
 - *Asignada:* claude · 2026-12-14 · *Notas:* SQLite en `DATA_DIR/jobs.db` (sin dependencias nuevas); `jobs` sigue siendo la vista en memoria de `/api/jobs` y cada cambio de estado se escribe en los dos. Al arrancar (`_restore`): se vacía `tmp/`, se carga el historial y se reencolan en orden los pendientes; un trabajo interrumpido `MAX_ATTEMPTS` (3) veces pasa a error para no repetirse en bucle. `JOB_HISTORY` (50) en `config.py` y `.env.example`; se recorta al arrancar y tras cada trabajo. 9 tests nuevos (46). Verificado en el minipc: reinicio con un trabajo a mitad de conversión y otro en cola → ambos `listo`, historial visible, recorte con `JOB_HISTORY=2`. Creada T-064.
 
-#### [ ] T-016 · Limpieza de FastAPI
+#### [~] T-016 · Limpieza de FastAPI
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py`
 - Sustituir `@app.on_event("startup")` por `lifespan` y servir `panel/index.html` con una ruta absoluta relativa al paquete.
 - **Criterios:** no hay avisos de deprecación al arrancar · el panel carga arrancando `uvicorn` desde cualquier directorio.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [x] T-017 · yt-dlp al día y con entorno JavaScript
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/Dockerfile`, `server/README.md`
