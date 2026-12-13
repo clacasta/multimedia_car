@@ -58,11 +58,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** `diff -rq --exclude=.git multimedia_car .` no muestra diferencias antes de borrar · la carpeta ya no existe · `git status` está limpio respecto a ella.
 - *Asignada:* — · *Notas:* —
 
-#### [~] T-002 · Añadir el Gradle wrapper
+#### [x] T-002 · Añadir el Gradle wrapper
 - **Prioridad:** P0 · **Depende de:** — · **Archivos:** `android/gradlew`, `android/gradlew.bat`, `android/gradle/wrapper/*`
 - Sin wrapper no se puede compilar desde la terminal ni en CI. Usar una versión de Gradle compatible con AGP 8.7.3.
 - **Criterios:** `./gradlew assembleDebug` compila desde `android/` · el JAR del wrapper está versionado.
-- *Asignada:* claude · 2026-12-13 · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* Wrapper de Gradle 8.11.1 (mínimo 8.9 para AGP 8.7.3) con `distributionSha256Sum` fijado. `.gitattributes` fuerza LF en `gradlew` y CRLF en `.bat`. README de Android con requisitos (JDK 17, SDK 35, `ANDROID_HOME`) y comandos de terminal.
 
 #### [ ] T-003 · Sacar los secretos del `build.gradle.kts`
 - **Prioridad:** P1 · **Depende de:** T-002 · **Archivos:** `android/app/build.gradle.kts`, `android/README.md`
@@ -300,6 +300,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-13 | T-002 | claude | Hecha: `./gradlew assembleDebug` compila. |
 | 2026-12-13 | T-012, T-055 | claude | Hechas: salida limitada a 30 fps (`-fpsmax`) y encajada en 1280×720 (nivel 3.1). Creada T-059. |
 | 2026-12-13 | T-011 | claude | Hecha: miniatura robusta para vídeos cortos y publicación atómica de vídeo + miniatura. |
 | 2026-12-13 | T-055…T-058 | claude | Creadas a partir del análisis del servidor (IDs tras T-054 porque T-020 ya existe; ubicadas en la Fase 1). |

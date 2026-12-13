@@ -1,0 +1,4 @@
+# Scripts de Gradle: LF para Unix/CI, CRLF para Windows
+android/gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary

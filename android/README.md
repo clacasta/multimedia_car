@@ -4,7 +4,20 @@ Launcher y reproductor para la bq Aquaris M8 (Android 6.0.1, minSdk 23).
 
 ## Compilar
 
-1. Abre la carpeta `android/` en Android Studio. Te ofrecerá generar el Gradle Wrapper.
+Requisitos: JDK 17 y el Android SDK (plataforma 35). Indica la ruta del SDK con la variable `ANDROID_HOME` o con `sdk.dir=` en `android/local.properties`.
+
+Desde la terminal, en `android/`:
+
+```sh
+./gradlew assembleDebug        # Windows: gradlew.bat assembleDebug
+./gradlew installDebug         # instala en la tablet conectada por USB
+```
+
+El wrapper descarga Gradle 8.11.1 (compatible con AGP 8.7.3) la primera vez.
+
+Con Android Studio:
+
+1. Abre la carpeta `android/`.
 2. En `app/build.gradle.kts`, ajusta `SERVER_URL`, `API_TOKEN`, `HOME_WIFI_SSID` y `PARENT_PIN`.
 3. Conecta la tablet con depuración USB e instala: **Run ▸ app**.
 4. Al pulsar el botón de inicio, elige `multimedia_car` como pantalla de inicio **Siempre**.
