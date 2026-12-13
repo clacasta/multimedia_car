@@ -9,6 +9,7 @@ import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.clacasta.multimediacar.admin.Kiosk
 import com.clacasta.multimediacar.data.Catalog
 import com.clacasta.multimediacar.data.VideoItem
 import com.clacasta.multimediacar.databinding.ActivityMainBinding
@@ -45,16 +46,16 @@ class MainActivity : AppCompatActivity() {
                     .putExtra(PlayerActivity.EXTRA_PATH, item.videoPath)
             )
         }
-        // Mantiene a los niños dentro de la app (anclaje de pantalla)
-        runCatching { startLockTask() }
+        // Mantiene a los niños dentro de la app (lock task; sin diálogo si es device owner)
+        Kiosk.lock(this)
     }
 
     @Deprecated("Bloquea el botón atrás en el launcher")
     override fun onBackPressed() = Unit
 
     private fun openNetflix() {
-        packageManager.getLaunchIntentForPackage("com.netflix.mediaclient")?.let {
-            runCatching { stopLockTask() }
+        packageManager.getLaunchIntentForPackage(Kiosk.NETFLIX_PACKAGE)?.let {
+            Kiosk.beforeOpeningNetflix(this)
             startActivity(it)
         }
     }

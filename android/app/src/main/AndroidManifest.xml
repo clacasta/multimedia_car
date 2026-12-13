@@ -35,5 +35,18 @@
         <activity
             android:name=".parent.ParentActivity"
             android:exported="false" />
+
+        <!-- Administración del dispositivo: permite el modo quiosco como device owner -->
+        <receiver
+            android:name=".admin.AdminReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
