@@ -226,11 +226,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** tras desactivar, se puede salir a Ajustes · al caducar o al pulsar «Bloquear», el bloqueo vuelve.
 - *Asignada:* claude · 2026-12-13 · *Notas:* Nuevo `admin/UnlockState.kt`: desbloqueo temporal en `SharedPreferences` que caduca a los 15 min o al reiniciar (compara la hora de arranque) y programa con `setExact` una alarma que trae el launcher al caducar. `MainActivity.onResume` no bloquea mientras siga desbloqueado. El menú de padres muestra el estado, «Abrir Ajustes» y «Bloquear». 6 tests JVM. Probado en emulador API 23: desactivar → Ajustes → Inicio sigue desbloqueado; «Bloquear» vuelve a `LOCKED`; al caducar (también tras matar el proceso) vuelve a `LOCKED`. La alarma se ve en `dumpsys alarm`, pero no se ha esperado a que se dispare.
 
-#### [ ] T-042 · PIN de padres configurable
+#### [~] T-042 · PIN de padres configurable
 - **Prioridad:** P1 · **Depende de:** T-003 · **Archivos:** `ParentActivity.kt`, nuevo `data/ParentPrefs.kt`
 - Permitir cambiar el PIN desde el menú. Guardarlo como hash con sal en `SharedPreferences`. El PIN de compilación solo sirve como valor inicial. Tras 5 intentos fallidos, esperar 1 minuto.
 - **Criterios:** el PIN nuevo funciona tras reiniciar · el PIN en claro no aparece en las preferencias · el bloqueo por intentos funciona.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
 #### [ ] T-043 · Temporizador de uso
 - **Prioridad:** P2 · **Depende de:** T-042 · **Archivos:** `ParentActivity.kt`, `PlayerActivity.kt`, `MainActivity.kt`
