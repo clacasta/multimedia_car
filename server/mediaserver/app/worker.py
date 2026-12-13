@@ -9,7 +9,7 @@ from pathlib import Path
 import yt_dlp
 
 from . import catalog
-from .config import MAX_HEIGHT, MEDIA_DIR, THUMBS_DIR, TMP_DIR, VIDEO_BITRATE
+from .config import MAX_FPS, MAX_HEIGHT, MAX_WIDTH, MEDIA_DIR, THUMBS_DIR, TMP_DIR, VIDEO_BITRATE
 
 jobs: dict[str, dict] = {}
 _queue: "queue.Queue[str]" = queue.Queue()
@@ -39,7 +39,13 @@ def _download(job: dict) -> tuple[dict, str]:
 def _transcode(src: str, dst: str) -> None:
     cmd = [
         "ffmpeg", "-y", "-i", src,
-        "-vf", f"scale=-2:'min({MAX_HEIGHT},ih)'",
+        # Encaja en MAX_WIDTH x MAX_HEIGHT sin ampliar: el nivel 3.1 admite como mucho
+        # 3600 macrobloques por fotograma (1280x720), y -level solo etiqueta, no limita.
+        "-vf", (f"scale=w='min({MAX_WIDTH},iw)':h='min({MAX_HEIGHT},ih)'"
+                ":force_original_aspect_ratio=decrease:force_divisible_by=2"),
+        # Nivel 3.1 a 720p = 30 fps como mucho. -fpsmax baja los vídeos más rápidos
+        # y deja como están los más lentos (fps=N los subiría duplicando fotogramas).
+        "-fpsmax", str(MAX_FPS),
         "-c:v", "libx264", "-profile:v", "main", "-level", "3.1",
         "-preset", "veryfast", "-b:v", VIDEO_BITRATE, "-maxrate", VIDEO_BITRATE, "-bufsize", "3000k",
         "-pix_fmt", "yuv420p",

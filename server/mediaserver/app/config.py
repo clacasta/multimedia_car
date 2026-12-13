@@ -9,6 +9,8 @@ CATALOG_FILE = DATA_DIR / "catalog.json"
 
 API_TOKEN = os.getenv("API_TOKEN", "")
 MAX_HEIGHT = int(os.getenv("MAX_HEIGHT", "720"))
+MAX_WIDTH = int(os.getenv("MAX_WIDTH", "1280"))
+MAX_FPS = int(os.getenv("MAX_FPS", "30"))
 VIDEO_BITRATE = os.getenv("VIDEO_BITRATE", "1500k")
 
 for d in (MEDIA_DIR, THUMBS_DIR, TMP_DIR):

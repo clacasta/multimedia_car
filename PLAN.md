@@ -90,11 +90,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** un vídeo de 2 s genera `thumbs/<id>.jpg` · si aun así falla, el trabajo termina en error y **no** entra en el catálogo · test que lo cubra (si T-010 está hecha).
 - *Asignada:* claude · 2026-12-13 · *Notas:* `worker.py`: la duración se mide con `ffprobe` sobre el mp4 convertido; miniatura en `min(5, duración/2)` y reintento a 0 s, juzgando por el archivo y no por el código de salida (ffmpeg 8 falla; otras versiones salen con 0 sin escribir). Vídeo y miniatura se generan en `tmp/` y solo se publican si ambos existen, así un fallo no deja huérfanos en `media/`. Verificado con ffmpeg 8.0 (vídeo de 2 s, de 12 s, solo audio → error sin entrada). Test automático pendiente de T-010. No se pudo probar `docker compose up --build` (sin Docker en el equipo del agente).
 
-#### [~] T-012 · Limitar la salida a 30 fps
+#### [x] T-012 · Limitar la salida a 30 fps
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`, `server/.env.example`
 - `-level 3.1` solo admite 720p a 30 fps. Añadir `fps=30` (configurable con `MAX_FPS`) a la cadena `-vf`, sin subir los fps de vídeos más lentos.
 - **Criterios:** un vídeo de origen a 60 fps sale a 30 fps (`ffprobe`) · uno de 25 fps se queda en 25 fps · `MAX_FPS` documentada en `.env.example`.
-- *Asignada:* claude · 2026-12-13 · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* `-fpsmax $MAX_FPS` en `_transcode` (no `fps=30`, que subiría los vídeos lentos duplicando fotogramas); `MAX_FPS` en `config.py` y `.env.example`. Verificado con ffmpeg 8.0: 60→30, 59,94→30, 50→30, 30→30, 29,97→29,97 y 25→25 fps. Mejora de cadencia en T-059.
 
 #### [ ] T-013 · Ruta del archivo descargado fiable
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`
@@ -136,11 +136,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - El README dice que se descargan listas, pero el código usa `noplaylist`. Ver D-2.
 - *Asignada:* — · *Notas:* —
 
-#### [~] T-055 · Salida dentro del nivel H.264 3.1 en vídeos panorámicos
+#### [x] T-055 · Salida dentro del nivel H.264 3.1 en vídeos panorámicos
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py` · **Origen:** análisis del servidor
 - `scale=-2:min(720,ih)` solo limita el alto: un 1920×800 sale a 1728×720 (4860 macrobloques/fotograma; el nivel 3.1 admite 3600) y el MT8163 puede no decodificarlo. `-level 3.1` en libx264 solo etiqueta, no limita. Encajar en una caja `MAX_WIDTH`×`MAX_HEIGHT` (1280×720) con `force_original_aspect_ratio=decrease:force_divisible_by=2`, sin ampliar vídeos más pequeños.
 - **Criterios:** un 1920×800 sale a 1280×534 (o similar, dimensiones pares) · un 1920×1080 sale a 1280×720 · un vertical 1080×1920 sale a 404×720 o menos · un 640×360 no se amplía · `MAX_WIDTH` documentada en `.env.example`.
-- *Asignada:* claude · 2026-12-13 · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* Filtro `scale` con caja `min(MAX_WIDTH,iw)`×`min(MAX_HEIGHT,ih)`, `force_original_aspect_ratio=decrease` y `force_divisible_by=2`; `MAX_WIDTH` en `config.py` y `.env.example`. Verificado: 1920×800→1280×534, 1920×1080→1280×720, 1080×1920→406×720, 640×360 sin cambios; todos ≤3600 MB/fotograma, Main L3.1. El criterio del vertical decía «404×720 o menos»: el valor exacto es 405, ffmpeg lo redondea al par más cercano (406), que cumple el objetivo (1170 MB/fotograma).
 
 #### [ ] T-056 · Versión del catálogo siempre creciente
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `server/mediaserver/app/catalog.py` · **Origen:** análisis del servidor
@@ -158,6 +158,12 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py` · **Origen:** análisis del servidor
 - Comparar con `hmac.compare_digest`. Si `API_TOKEN` está vacío, la API queda abierta sin avisar: escribir un aviso claro en el log al arrancar.
 - **Criterios:** con token vacío aparece el aviso en `docker compose logs` · con token configurado, uno incorrecto da 401 y el correcto 200.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-059 · Cadencia uniforme al reducir fotogramas
+- **Prioridad:** P3 · **Depende de:** T-012 · **Archivos:** `server/mediaserver/app/worker.py` · **Origen:** T-012
+- `-fpsmax 30` convierte 50 fps en 30 descartando fotogramas de forma irregular (tirones visibles en travellings) y 59,94 en 30 exactos. Mejor dividir entre el menor entero que deje la frecuencia ≤ `MAX_FPS` (50→25, 59,94→29,97, 60→30), leyendo la frecuencia de origen con `ffprobe`.
+- **Criterios:** 50 fps sale a 25 · 59,94 sale a 29,97 · 60 sale a 30 · 25 se queda en 25.
 - *Asignada:* — · *Notas:* —
 
 ### Fase 2 — Reproductor (app)
@@ -294,6 +300,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-13 | T-012, T-055 | claude | Hechas: salida limitada a 30 fps (`-fpsmax`) y encajada en 1280×720 (nivel 3.1). Creada T-059. |
 | 2026-12-13 | T-011 | claude | Hecha: miniatura robusta para vídeos cortos y publicación atómica de vídeo + miniatura. |
 | 2026-12-13 | T-055…T-058 | claude | Creadas a partir del análisis del servidor (IDs tras T-054 porque T-020 ya existe; ubicadas en la Fase 1). |
 | 2026-12-13 | — | claude | Plan inicial creado a partir del análisis del repositorio. |
