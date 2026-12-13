@@ -2,6 +2,7 @@ package com.clacasta.multimediacar.sync
 
 import android.content.Context
 import android.net.wifi.WifiManager
+import android.util.Log
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -15,12 +16,16 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Sincroniza con el servidor casero:
- * 1. Descarga el catálogo.
- * 2. Descarga los vídeos y miniaturas nuevos (primero a .part, luego renombra).
- * 3. Solo cuando todo lo nuevo está completo, borra lo que ya no está en el catálogo.
+ * 1. Descarga el catálogo. Si falla, se reintenta más tarde (`retry`).
+ * 2. Descarga los vídeos y miniaturas nuevos (primero a .part, luego renombra). Un elemento que
+ *    falla no frena a los demás: se omite del catálogo local y se reintenta en la próxima pasada.
+ * 3. Guarda el catálogo con los elementos completos y borra lo que ya no está en el remoto.
+ *
+ * La lógica por elemento está en [CatalogSync].
  */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -31,27 +36,36 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     override suspend fun doWork(): Result {
         if (!onHomeWifi()) return Result.success()
-        return try {
-            val dir = Catalog.mediaDir(applicationContext)
+        val dir = Catalog.mediaDir(applicationContext)
+        val outcome = try {
             val json = get("/api/catalog").use { it.body!!.string() }
-            val remote = Catalog.parse(json)
-
-            for (item in remote) {
-                val id = item.getString("id")
-                fetch(item.getString("video"), File(dir, "$id.mp4"))
-                fetch(item.getString("thumb"), File(dir, "$id.jpg"))
-            }
-
-            Catalog.catalogFile(applicationContext).writeText(json)
-
-            val keep = remote.map { it.getString("id") }.toSet()
-            dir.listFiles()?.forEach { f ->
-                val id = f.nameWithoutExtension
-                if ((f.extension == "mp4" || f.extension == "jpg") && id !in keep) f.delete()
-            }
-            Result.success()
+            CatalogSync(dir, ::fetch).apply(json)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Result.retry()
+            // Sin catálogo (servidor caído, JSON ilegible…) no se toca nada de lo local.
+            Log.w(TAG, "No se pudo obtener el catálogo", e)
+            return Result.retry()
+        }
+
+        try {
+            writeAtomically(Catalog.catalogFile(applicationContext), outcome.catalogJson)
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudo guardar el catálogo", e)
+            return Result.retry()
+        }
+        outcome.failed.forEach { (id, reason) -> Log.w(TAG, "Elemento $id no sincronizado: $reason") }
+        Log.i(TAG, "Sincronización: ${outcome.complete.size} completos, ${outcome.failed.size} con error")
+        // Los fallos parciales no piden retry: la sincronización periódica los vuelve a intentar.
+        return Result.success()
+    }
+
+    private fun writeAtomically(target: File, text: String) {
+        val tmp = File(target.parentFile, target.name + ".tmp")
+        tmp.writeText(text)
+        if (!tmp.renameTo(target)) {
+            target.delete()
+            check(tmp.renameTo(target)) { "No se pudo guardar ${target.name}" }
         }
     }
 
@@ -66,7 +80,10 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             .url(BuildConfig.SERVER_URL + path)
             .header("X-Token", BuildConfig.API_TOKEN)
             .build()
-    ).execute().also { if (!it.isSuccessful) error("HTTP ${it.code} en $path") }
+    ).execute().also {
+        // Cerrar antes de fallar: tras un 404 la sincronización sigue con el resto de elementos
+        if (!it.isSuccessful) { it.close(); error("HTTP ${it.code} en $path") }
+    }
 
     private fun fetch(path: String, target: File) {
         if (target.exists()) return
@@ -74,10 +91,12 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         get(path).use { resp ->
             part.outputStream().use { out -> resp.body!!.byteStream().copyTo(out) }
         }
-        part.renameTo(target)
+        check(part.renameTo(target)) { "No se pudo renombrar ${part.name}" }
     }
 
     companion object {
+        private const val TAG = "SyncWorker"
+
         fun schedule(context: Context) {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.UNMETERED)

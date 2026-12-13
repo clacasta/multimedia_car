@@ -11,6 +11,7 @@ Desde la terminal, en `android/`:
 ```sh
 ./gradlew assembleDebug        # Windows: gradlew.bat assembleDebug
 ./gradlew installDebug         # instala en la tablet conectada por USB
+./gradlew testDebugUnitTest    # tests JVM (no necesitan tablet)
 ```
 
 El wrapper descarga Gradle 8.11.1 (compatible con AGP 8.7.3) la primera vez.
@@ -29,6 +30,7 @@ Con Android Studio:
 | `MainActivity.kt` | Launcher: cuadrícula de miniaturas, botón de Netflix, anclaje de pantalla |
 | `player/PlayerActivity.kt` | Reproductor Media3 con reanudación y límite de volumen |
 | `sync/SyncWorker.kt` | Sincronización con el servidor solo con la Wi-Fi de casa y cargando |
+| `sync/CatalogSync.kt` | Aplica el catálogo remoto elemento a elemento: un fallo no frena al resto |
 | `data/Catalog.kt` | Catálogo local y carpeta de vídeos en la microSD |
 | `data/ResumeStore.kt` | Posición guardada de cada vídeo |
 | `parent/ParentActivity.kt` | Menú de padres con PIN (pulsación larga en la esquina superior derecha) |

@@ -188,11 +188,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 
 ### Fase 3 — Sincronización
 
-#### [~] T-030 · Sincronización tolerante a fallos
+#### [x] T-030 · Sincronización tolerante a fallos
 - **Prioridad:** P0 · **Depende de:** — · **Archivos:** `android/.../sync/SyncWorker.kt`, `data/Catalog.kt`
 - Hoy un solo vídeo que falla impide guardar el catálogo nuevo. Capturar errores por elemento, guardar el catálogo con los elementos completos y borrar lo antiguo solo si ya no está en el catálogo remoto.
 - **Criterios:** con un elemento que da 404, el resto se descarga y aparece en la tablet · el elemento fallido se reintenta en la siguiente sincronización · un fallo al bajar el propio catálogo sigue devolviendo `retry()`.
-- *Asignada:* claude · 2026-12-13 · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* Nueva `sync/CatalogSync.kt` (sin dependencias de Android): descarga por elemento capturando errores, guarda el catálogo solo con elementos completos y borra solo lo que ya no está en el remoto. Rechaza ids con caracteres de ruta. `SyncWorker` devuelve `retry()` solo si falla el catálogo, cierra las respuestas con error y escribe `catalog.json` de forma atómica. 5 tests JVM en `CatalogSyncTest` (`./gradlew testDebugUnitTest`).
 
 #### [ ] T-031 · Comprobar espacio libre
 - **Prioridad:** P1 · **Depende de:** T-030 · **Archivos:** `SyncWorker.kt`
@@ -300,6 +300,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-13 | T-030 | claude | Hecha: sincronización tolerante a fallos por elemento, con tests. |
 | 2026-12-13 | T-010 | claude | Hecha: 32 tests de pytest para catálogo, API y worker, sin red ni ffmpeg. |
 | 2026-12-13 | T-020 | claude | Hecha: tope de volumen dentro de ExoPlayer. |
 | 2026-12-13 | T-002 | claude | Hecha: `./gradlew assembleDebug` compila. |
