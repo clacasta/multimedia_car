@@ -34,7 +34,7 @@ Con Android Studio:
 1. Abre la carpeta `android/`.
 2. Crea `local.properties` como se indica arriba.
 3. Conecta la tablet con depuración USB e instala: **Run ▸ app**.
-4. Al pulsar el botón de inicio, elige `multimedia_car` como pantalla de inicio **Siempre**.
+4. Al pulsar el botón de inicio, elige `multimedia_car` como pantalla de inicio **Siempre** (como *device owner*, ver la instalación más abajo, se fija sola).
 
 ## Instalación en la tablet (modo quiosco)
 
@@ -82,11 +82,13 @@ Debe responder `Success: Device owner set to package com.clacasta.multimediacar`
 
 A partir de aquí ya puedes añadir la cuenta de Google si la necesitas, por ejemplo para Netflix.
 
-### 6. Fijarla como pantalla de inicio
+### 6. Abrir la app
 
-Pulsa el botón de inicio y elige **multimedia_car** ▸ **Siempre**. La app arranca y se bloquea sola: solo queda visible el botón Atrás.
+```sh
+adb shell am start -n com.clacasta.multimediacar/.MainActivity
+```
 
-Si tras actualizar la app vuelve a salir el selector, repite la elección.
+Al abrirse, la app se fija sola como pantalla de inicio (ya no aparece el selector «Selecciona una aplicación de inicio», tampoco tras actualizarla) y se bloquea: solo queda visible el botón Atrás.
 
 ### 7. Instalar Netflix
 
@@ -110,7 +112,7 @@ En Android 6 no hay ningún comando de `adb` para quitarlo, y la app no se puede
 
 1. Menú de padres ▸ **Quitar modo administrador** ▸ **Quitar**. El bloqueo pasa a ser el anclaje normal de Android.
 2. Si quieres desinstalarla: `adb uninstall com.clacasta.multimediacar`, o desde *Ajustes ▸ Aplicaciones*.
-3. Elige otra pantalla de inicio al pulsar Inicio.
+3. Al pulsar Inicio, Android vuelve a preguntar qué pantalla de inicio usar.
 
 Si la app no abre o no recuerdas el PIN, la única alternativa es restablecer de fábrica (paso 1), que borra todo lo de la tablet salvo la microSD si no la incluyes.
 

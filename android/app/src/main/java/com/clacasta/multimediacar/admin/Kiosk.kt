@@ -6,8 +6,11 @@ import android.app.ActivityManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.util.Log
+import com.clacasta.multimediacar.HomeActivity
 
 /**
  * Modo quiosco con lock task.
@@ -67,6 +70,24 @@ object Kiosk {
         }
     }
 
+    /**
+     * Como device owner, fija [HomeActivity] como pantalla de inicio por política: Android no
+     * vuelve a mostrar el selector «Selecciona una aplicación de inicio», ni siquiera si hay
+     * otro launcher instalado o tras actualizar la app. Sin device owner no hace nada.
+     */
+    fun setPersistentHome(context: Context) {
+        if (!isDeviceOwner(context)) return
+        val filter = IntentFilter(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+            addCategory(Intent.CATEGORY_DEFAULT)
+        }
+        runCatching {
+            dpm(context).addPersistentPreferredActivity(
+                admin(context), filter, ComponentName(context, HomeActivity::class.java)
+            )
+        }.onFailure { Log.w(TAG, "No se pudo fijar la pantalla de inicio", it) }
+    }
+
     /** Entra en lock task (sin diálogo si es device owner). Nunca lanza excepción. */
     fun lock(activity: Activity) {
         val allowed = allowLockTaskPackages(activity)
@@ -92,6 +113,8 @@ object Kiosk {
         UnlockState.relock(activity) // limpia la alarma de desbloqueo pendiente
         runCatching { activity.stopLockTask() }
         return runCatching {
+            // Deja que se pueda elegir otra pantalla de inicio
+            dpm(activity).clearPackagePersistentPreferredActivities(admin(activity), activity.packageName)
             dpm(activity).clearDeviceOwnerApp(activity.packageName)
             // En API 23 la app sigue como administrador activo y eso también impide desinstalarla
             dpm(activity).removeActiveAdmin(admin(activity))

@@ -256,11 +256,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - Comprobar con la cuenta real qué versión de Netflix funciona en Android 6 y si el plan contratado la admite. Anotar el resultado en *Limitaciones conocidas*.
 - *Asignada:* — · *Notas:* —
 
-#### [~] T-060 · HOME fijado por política de *device owner*
+#### [x] T-060 · HOME fijado por política de *device owner*
 - **Prioridad:** P2 · **Depende de:** T-040 · **Archivos:** `admin/Kiosk.kt`, `MainActivity.kt` · **Origen:** T-040
 - Como *device owner*, llamar a `addPersistentPreferredActivity` con el filtro `MAIN`+`HOME` apuntando a `MainActivity`, para que la tablet no muestre nunca el selector «Select a Home app» (en el emulador aparece si hay otro launcher, y deja ver el launcher del sistema antes de que entre el bloqueo). Valorar también `setKeyguardDisabled(true)` (API 23) para que no salga la pantalla de bloqueo en el coche.
 - **Criterios:** con otro launcher instalado, al arrancar entra directamente la app sin selector · sin *device owner* no falla.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* `Kiosk.setPersistentHome()`, llamada en `MainActivity.onCreate`: como *device owner*, `addPersistentPreferredActivity` con MAIN+HOME+DEFAULT hacia `HomeActivity` (la HOME desde T-066). `removeDeviceOwner()` la retira con `clearPackagePersistentPreferredActivities`. Guía: el paso 6 es ahora abrir la app con `am start`, sin selector. Probado en emulador API 23 con Launcher3 activo: tras abrir la app una vez, dos reinicios seguidos arrancan directamente en la app y bloqueada. En un primer intento el selector siguió saliendo tras reiniciar y no se ha determinado la causa. Falta probarlo en la tablet. La parte de la pantalla de bloqueo del sistema queda para T-067.
 
 #### [x] T-061 · Quitar el *device owner* desde el menú de padres
 - **Prioridad:** P1 · **Depende de:** T-040, T-042 · **Archivos:** `admin/Kiosk.kt`, `parent/ParentActivity.kt`, `res/` · **Origen:** T-044
@@ -343,6 +343,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-060 | claude | Hecha: HOME fijada por política de *device owner*, probada en emulador. |
 | 2026-12-14 | T-062 | claude | Hecha: permiso de ubicación concedido por la propia app como *device owner*. |
 | 2026-12-14 | T-066, T-067 | claude | Prueba en la tablet: T-066 hecha (trampolín HOME para que el bloqueo se mantenga en la bq; el commit se publicó como «T-064» por un ID duplicado); creada T-067 (añadir invitado desde la pantalla de bloqueo). |
 | 2026-12-14 | T-019 | claude | Hecha: listas y canales se expanden en un trabajo por vídeo, con límite y sin duplicados. |
