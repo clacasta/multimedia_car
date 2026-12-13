@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.clacasta.multimediacar.R
+import com.clacasta.multimediacar.admin.Kiosk
 import com.clacasta.multimediacar.admin.UnlockState
 import com.clacasta.multimediacar.data.Catalog
 import com.clacasta.multimediacar.data.ParentPrefs
@@ -85,6 +86,8 @@ class ParentActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_SETTINGS))
         }
         binding.changePin.setOnClickListener { askNewPin() }
+        binding.removeOwner.visibility = if (Kiosk.isDeviceOwner(this)) View.VISIBLE else View.GONE
+        binding.removeOwner.setOnClickListener { confirmRemoveOwner() }
         binding.close.setOnClickListener { finish() }
         showLockStatus()
     }
@@ -109,6 +112,23 @@ class ParentActivity : AppCompatActivity() {
                     !ParentPrefs.isValidPin(a) -> toast(getString(R.string.pin_invalid, ParentPrefs.MIN_LENGTH, ParentPrefs.MAX_LENGTH))
                     a != second.text.toString() -> toast(getString(R.string.pin_mismatch))
                     else -> { pin.setPin(a); toast(getString(R.string.pin_changed)) }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun confirmRemoveOwner() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.remove_owner)
+            .setMessage(R.string.remove_owner_message)
+            .setPositiveButton(R.string.remove_owner_confirm) { _, _ ->
+                if (Kiosk.removeDeviceOwner(this)) {
+                    toast(getString(R.string.remove_owner_done))
+                    binding.removeOwner.visibility = View.GONE
+                    showLockStatus()
+                } else {
+                    toast(getString(R.string.remove_owner_failed))
                 }
             }
             .setNegativeButton(R.string.cancel, null)

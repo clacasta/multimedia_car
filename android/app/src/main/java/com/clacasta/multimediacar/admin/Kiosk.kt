@@ -46,6 +46,23 @@ object Kiosk {
     }
 
     /**
+     * Deja de ser *device owner* (en API 23 no hay otra forma salvo restablecer de fábrica).
+     * Después la app se puede desinstalar y el bloqueo vuelve a ser el anclaje normal.
+     */
+    @Suppress("DEPRECATION") // clearDeviceOwnerApp está obsoleto desde API 26, no en API 23
+    fun removeDeviceOwner(activity: Activity): Boolean {
+        if (!isDeviceOwner(activity)) return false
+        UnlockState.relock(activity) // limpia la alarma de desbloqueo pendiente
+        runCatching { activity.stopLockTask() }
+        return runCatching {
+            dpm(activity).clearDeviceOwnerApp(activity.packageName)
+            // En API 23 la app sigue como administrador activo y eso también impide desinstalarla
+            dpm(activity).removeActiveAdmin(admin(activity))
+        }.onFailure { Log.w(TAG, "No se pudo quitar el device owner", it) }
+            .isSuccess && !isDeviceOwner(activity)
+    }
+
+    /**
      * Prepara la salida hacia Netflix. Como device owner, Netflix está autorizado y se queda
      * dentro del bloqueo; si no, hay que soltar el anclaje para poder abrirlo.
      */

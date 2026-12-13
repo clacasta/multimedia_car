@@ -20,4 +20,9 @@
     <string name="pin_invalid">El PIN debe tener entre %1$d y %2$d cifras</string>
     <string name="pin_wrong">PIN incorrecto. Quedan %1$d intentos</string>
     <string name="pin_locked_out">Demasiados intentos. Espera %1$d s</string>
+    <string name="remove_owner">Quitar modo administrador</string>
+    <string name="remove_owner_message">La app dejará de ser propietaria del dispositivo: el bloqueo pasará a ser el anclaje normal de Android y se podrá desinstalar. Para volver a activarlo hay que repetir la instalación con adb.</string>
+    <string name="remove_owner_confirm">Quitar</string>
+    <string name="remove_owner_done">Modo administrador quitado</string>
+    <string name="remove_owner_failed">No se pudo quitar el modo administrador</string>
 </resources>

@@ -255,11 +255,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** con otro launcher instalado, al arrancar entra directamente la app sin selector · sin *device owner* no falla.
 - *Asignada:* — · *Notas:* —
 
-#### [~] T-061 · Quitar el *device owner* desde el menú de padres
+#### [x] T-061 · Quitar el *device owner* desde el menú de padres
 - **Prioridad:** P1 · **Depende de:** T-040, T-042 · **Archivos:** `admin/Kiosk.kt`, `parent/ParentActivity.kt`, `res/` · **Origen:** T-044
 - En Android 6 (API 23) `dpm` no tiene `remove-active-admin` y una app *device owner* no se puede desinstalar: sin una opción en la app, la única salida es restablecer de fábrica. Añadir al menú de padres, solo si la app es *device owner*, «Quitar modo administrador» con confirmación, que suelte el bloqueo y llame a `clearDeviceOwnerApp()`.
 - **Criterios:** tras usarla, `dumpsys device_policy` ya no muestra *device owner* y `adb uninstall` funciona · la opción no aparece si la app no es *device owner*.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* `Kiosk.removeDeviceOwner()` suelta el bloqueo, cancela el desbloqueo pendiente y llama a `clearDeviceOwnerApp()` y a `removeActiveAdmin()` (en API 23, si la app sigue como administrador activo, `adb uninstall` falla con `DELETE_FAILED_DEVICE_POLICY_MANAGER`). Botón «Quitar modo administrador» con confirmación en el menú de padres, solo si la app es *device owner*. Probado en emulador: sin *device owner* tras usarlo, `adb uninstall` funciona y el botón no aparece sin *device owner*.
 
 ### Fase 5 — Panel web y extras
 
@@ -312,6 +312,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-061 | claude | Hecha: quitar *device owner* desde el menú, probado en emulador. |
 | 2026-12-14 | T-061 | claude | Creada al preparar T-044: en API 23 no hay forma por adb de quitar el *device owner*. |
 | 2026-12-14 | T-042 | claude | Hecha: PIN configurable con hash y sal y bloqueo por intentos, probado en emulador. |
 | 2026-12-13 | T-013, T-014 | claude | Hechas: ruta real del archivo descargado y errores de ffmpeg con causa en el trabajo y en el log. |

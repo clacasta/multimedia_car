@@ -53,6 +53,13 @@
         android:text="@string/change_pin" />
 
     <Button
+        android:id="@+id/removeOwner"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/remove_owner"
+        android:visibility="gone" />
+
+    <Button
         android:id="@+id/close"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
