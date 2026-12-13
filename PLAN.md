@@ -90,11 +90,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** un vídeo de 2 s genera `thumbs/<id>.jpg` · si aun así falla, el trabajo termina en error y **no** entra en el catálogo · test que lo cubra (si T-010 está hecha).
 - *Asignada:* claude · 2026-12-13 · *Notas:* `worker.py`: la duración se mide con `ffprobe` sobre el mp4 convertido; miniatura en `min(5, duración/2)` y reintento a 0 s, juzgando por el archivo y no por el código de salida (ffmpeg 8 falla; otras versiones salen con 0 sin escribir). Vídeo y miniatura se generan en `tmp/` y solo se publican si ambos existen, así un fallo no deja huérfanos en `media/`. Verificado con ffmpeg 8.0 (vídeo de 2 s, de 12 s, solo audio → error sin entrada). Test automático pendiente de T-010. No se pudo probar `docker compose up --build` (sin Docker en el equipo del agente).
 
-#### [ ] T-012 · Limitar la salida a 30 fps
+#### [~] T-012 · Limitar la salida a 30 fps
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`, `server/.env.example`
 - `-level 3.1` solo admite 720p a 30 fps. Añadir `fps=30` (configurable con `MAX_FPS`) a la cadena `-vf`, sin subir los fps de vídeos más lentos.
 - **Criterios:** un vídeo de origen a 60 fps sale a 30 fps (`ffprobe`) · uno de 25 fps se queda en 25 fps · `MAX_FPS` documentada en `.env.example`.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
 #### [ ] T-013 · Ruta del archivo descargado fiable
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`
@@ -136,11 +136,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - El README dice que se descargan listas, pero el código usa `noplaylist`. Ver D-2.
 - *Asignada:* — · *Notas:* —
 
-#### [ ] T-055 · Salida dentro del nivel H.264 3.1 en vídeos panorámicos
+#### [~] T-055 · Salida dentro del nivel H.264 3.1 en vídeos panorámicos
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py` · **Origen:** análisis del servidor
 - `scale=-2:min(720,ih)` solo limita el alto: un 1920×800 sale a 1728×720 (4860 macrobloques/fotograma; el nivel 3.1 admite 3600) y el MT8163 puede no decodificarlo. `-level 3.1` en libx264 solo etiqueta, no limita. Encajar en una caja `MAX_WIDTH`×`MAX_HEIGHT` (1280×720) con `force_original_aspect_ratio=decrease:force_divisible_by=2`, sin ampliar vídeos más pequeños.
 - **Criterios:** un 1920×800 sale a 1280×534 (o similar, dimensiones pares) · un 1920×1080 sale a 1280×720 · un vertical 1080×1920 sale a 404×720 o menos · un 640×360 no se amplía · `MAX_WIDTH` documentada en `.env.example`.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
 #### [ ] T-056 · Versión del catálogo siempre creciente
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `server/mediaserver/app/catalog.py` · **Origen:** análisis del servidor
