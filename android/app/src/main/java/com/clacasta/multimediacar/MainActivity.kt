@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.clacasta.multimediacar.admin.Kiosk
+import com.clacasta.multimediacar.admin.UnlockState
 import com.clacasta.multimediacar.data.Catalog
 import com.clacasta.multimediacar.data.VideoItem
 import com.clacasta.multimediacar.databinding.ActivityMainBinding
@@ -46,8 +47,9 @@ class MainActivity : AppCompatActivity() {
                     .putExtra(PlayerActivity.EXTRA_PATH, item.videoPath)
             )
         }
-        // Mantiene a los niños dentro de la app (lock task; sin diálogo si es device owner)
-        Kiosk.lock(this)
+        // Mantiene a los niños dentro de la app (lock task; sin diálogo si es device owner),
+        // salvo que los padres lo hayan desactivado y aún no haya caducado
+        if (!UnlockState.isUnlocked(this)) Kiosk.lock(this)
     }
 
     @Deprecated("Bloquea el botón atrás en el launcher")

@@ -18,11 +18,32 @@
         android:layout_marginTop="24dp"
         android:text="@string/sync_now" />
 
+    <TextView
+        android:id="@+id/lockStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:textSize="18sp" />
+
     <Button
         android:id="@+id/unlock"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/unlock" />
+
+    <Button
+        android:id="@+id/openSettings"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/open_settings"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/relock"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/relock"
+        android:visibility="gone" />
 
     <Button
         android:id="@+id/close"

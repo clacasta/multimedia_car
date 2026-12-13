@@ -220,11 +220,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** como *device owner*, no se puede salir de la app con Atrás + Recientes · Netflix se abre sin quitar el bloqueo · sin *device owner* la app no falla.
 - *Asignada:* claude · 2026-12-13 · *Notas:* Nuevos `admin/AdminReceiver.kt`, `admin/Kiosk.kt` y `res/xml/device_admin.xml`; receptor declarado en el manifiesto. Como *device owner*, `Kiosk.lock()` autoriza la app y Netflix con `setLockTaskPackages` y entra en lock task sin diálogo; Netflix se abre sin soltar el bloqueo. Sin *device owner*, comportamiento anterior. Probado en emulador API 23: estado `LOCKED` sin diálogo; Atrás, Inicio y Recientes no salen de la app ni de un Netflix ficticio; al volver de Netflix sigue bloqueado; sin *device owner* no falla. Creada T-060.
 
-#### [~] T-041 · «Desactivar bloqueo» que funcione
+#### [x] T-041 · «Desactivar bloqueo» que funcione
 - **Prioridad:** P1 · **Depende de:** T-040 · **Archivos:** `MainActivity.kt`, `ParentActivity.kt`
 - Hoy `onResume` vuelve a bloquear al cerrar el menú. Guardar un estado «desbloqueado» (con caducidad, p. ej. 15 min o hasta reiniciar) que `onResume` respete, y una opción para volver a bloquear.
 - **Criterios:** tras desactivar, se puede salir a Ajustes · al caducar o al pulsar «Bloquear», el bloqueo vuelve.
-- *Asignada:* claude · 2026-12-13 · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* Nuevo `admin/UnlockState.kt`: desbloqueo temporal en `SharedPreferences` que caduca a los 15 min o al reiniciar (compara la hora de arranque) y programa con `setExact` una alarma que trae el launcher al caducar. `MainActivity.onResume` no bloquea mientras siga desbloqueado. El menú de padres muestra el estado, «Abrir Ajustes» y «Bloquear». 6 tests JVM. Probado en emulador API 23: desactivar → Ajustes → Inicio sigue desbloqueado; «Bloquear» vuelve a `LOCKED`; al caducar (también tras matar el proceso) vuelve a `LOCKED`. La alarma se ve en `dumpsys alarm`, pero no se ha esperado a que se dispare.
 
 #### [ ] T-042 · PIN de padres configurable
 - **Prioridad:** P1 · **Depende de:** T-003 · **Archivos:** `ParentActivity.kt`, nuevo `data/ParentPrefs.kt`
@@ -306,6 +306,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-13 | T-041 | claude | Hecha: desbloqueo temporal (15 min o reinicio) y botón «Bloquear», probado en emulador. |
 | 2026-12-13 | T-004 | claude | Hecha: CI con tests del servidor, imagen Docker y compilación + tests de la app. |
 | 2026-12-13 | T-031 | claude | Hecha: comprobación de espacio libre antes de cada descarga. |
 | 2026-12-13 | T-040 | claude | Hecha: lock task como *device owner*, probado en emulador API 23. Creada T-060. |

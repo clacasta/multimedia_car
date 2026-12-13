@@ -5,4 +5,9 @@
     <string name="sync_now">Sincronizar ahora</string>
     <string name="unlock">Desactivar bloqueo</string>
     <string name="close">Cerrar</string>
+    <string name="relock">Bloquear</string>
+    <string name="open_settings">Abrir Ajustes</string>
+    <string name="lock_status_locked">Bloqueo activado</string>
+    <string name="lock_status_unlocked">Bloqueo desactivado: vuelve en %1$d min o al reiniciar</string>
+    <string name="unlocked_toast">Bloqueo desactivado durante %1$d min</string>
 </resources>
