@@ -29,6 +29,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         binding.grid.layoutManager = GridLayoutManager(this, 3)
+        Kiosk.grantOwnPermissions(this)
         SyncWorker.schedule(this)
 
         // Menú de padres oculto: pulsación larga en la esquina superior derecha

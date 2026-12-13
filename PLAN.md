@@ -268,11 +268,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** tras usarla, `dumpsys device_policy` ya no muestra *device owner* y `adb uninstall` funciona · la opción no aparece si la app no es *device owner*.
 - *Asignada:* claude · 2026-12-14 · *Notas:* `Kiosk.removeDeviceOwner()` suelta el bloqueo, cancela el desbloqueo pendiente y llama a `clearDeviceOwnerApp()` y a `removeActiveAdmin()` (en API 23, si la app sigue como administrador activo, `adb uninstall` falla con `DELETE_FAILED_DEVICE_POLICY_MANAGER`). Botón «Quitar modo administrador» con confirmación en el menú de padres, solo si la app es *device owner*. Probado en emulador: sin *device owner* tras usarlo, `adb uninstall` funciona y el botón no aparece sin *device owner*.
 
-#### [~] T-062 · Conceder el permiso de ubicación como *device owner*
+#### [x] T-062 · Conceder el permiso de ubicación como *device owner*
 - **Prioridad:** P2 · **Depende de:** T-040 · **Archivos:** `admin/Kiosk.kt` · **Origen:** T-044
 - La app no pide `ACCESS_COARSE_LOCATION` en tiempo de ejecución (necesario para leer el SSID en Android 6) y la guía lo concede con `adb shell pm grant`. Como *device owner* puede concedérselo sola con `setPermissionGrantState(..., PERMISSION_GRANT_STATE_GRANTED)` (API 23). Quitar el paso de `pm grant` de la guía cuando esté.
 - **Criterios:** tras `dpm set-device-owner` y abrir la app, `dumpsys package` muestra el permiso concedido sin `pm grant` · sin *device owner* no falla.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* `Kiosk.grantOwnPermissions()`, llamada en `MainActivity.onCreate`: como *device owner* se concede `ACCESS_COARSE_LOCATION` con `setPermissionGrantState(GRANTED)` si no lo tiene; sin *device owner* no hace nada. Guía: quitado el `pm grant` del paso 4; queda como alternativa sin *device owner* en las notas. Probado en emulador API 23: tras abrir la app el permiso aparece concedido con `POLICY_FIXED` (señal de que lo concedió la política, no `pm grant`), y la app arranca sin errores sin *device owner*.
 
 #### [ ] T-063 · Firma de release estable
 - **Prioridad:** P2 · **Depende de:** T-003 · **Archivos:** `android/app/build.gradle.kts`, `android/README.md` · **Origen:** T-044
@@ -343,6 +343,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-062 | claude | Hecha: permiso de ubicación concedido por la propia app como *device owner*. |
 | 2026-12-14 | T-066, T-067 | claude | Prueba en la tablet: T-066 hecha (trampolín HOME para que el bloqueo se mantenga en la bq; el commit se publicó como «T-064» por un ID duplicado); creada T-067 (añadir invitado desde la pantalla de bloqueo). |
 | 2026-12-14 | T-019 | claude | Hecha: listas y canales se expanden en un trabajo por vídeo, con límite y sin duplicados. |
 | 2026-12-14 | T-064 | claude | Hecha: no se duplican vídeos ya en la cola o en el catálogo; aviso en el panel. |

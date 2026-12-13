@@ -68,9 +68,9 @@ Comprueba que se ve: `adb devices` debe listar la tablet como `device`.
 
 ```sh
 adb install app/build/outputs/apk/debug/app-debug.apk
-# Permiso para leer el nombre de la Wi-Fi en Android 6 (la app no lo pide en pantalla)
-adb shell pm grant com.clacasta.multimediacar android.permission.ACCESS_COARSE_LOCATION
 ```
+
+El permiso de ubicación (necesario en Android 6 para leer el nombre de la Wi-Fi) se lo concede la propia app al abrirse, una vez hecho el paso 5.
 
 ### 5. Hacerla propietaria del dispositivo
 
@@ -129,5 +129,5 @@ Si la app no abre o no recuerdas el PIN, la única alternativa es restablecer de
 
 ## Notas
 
-- En Android 6, leer el nombre de la Wi-Fi requiere el permiso de ubicación: se concede con `adb shell pm grant` (paso 4).
+- En Android 6, leer el nombre de la Wi-Fi requiere el permiso de ubicación. Como *device owner*, la app se lo concede sola; sin el paso 5 habría que darlo con `adb shell pm grant com.clacasta.multimediacar android.permission.ACCESS_COARSE_LOCATION`.
 - Sin el paso 5 de la instalación, el anclaje de pantalla (`startLockTask`) pide confirmación y se puede salir con Atrás + Recientes.

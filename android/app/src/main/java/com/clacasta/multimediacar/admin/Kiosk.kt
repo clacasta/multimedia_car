@@ -1,10 +1,12 @@
 package com.clacasta.multimediacar.admin
 
+import android.Manifest
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import android.util.Log
 
 /**
@@ -39,6 +41,30 @@ object Kiosk {
         if (packages.all { dpm.isLockTaskPermitted(it) }) return true
         return runCatching { dpm.setLockTaskPackages(admin(context), packages) }
             .onFailure { Log.w(TAG, "setLockTaskPackages falló", it) }.isSuccess
+    }
+
+    /** Permisos peligrosos que la app necesita y no pide en pantalla. */
+    private val RUNTIME_PERMISSIONS = arrayOf(
+        // Leer el nombre de la Wi-Fi (SyncWorker.onHomeWifi) en Android 6
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+    )
+
+    /**
+     * Como device owner, se concede a sí misma los permisos de [RUNTIME_PERMISSIONS]
+     * (sin `adb shell pm grant` ni diálogos). Sin device owner no hace nada.
+     */
+    fun grantOwnPermissions(context: Context) {
+        if (!isDeviceOwner(context)) return
+        for (permission in RUNTIME_PERMISSIONS) {
+            if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) continue
+            runCatching {
+                dpm(context).setPermissionGrantState(
+                    admin(context), context.packageName, permission,
+                    DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED,
+                )
+            }.onFailure { Log.w(TAG, "No se pudo conceder $permission", it) }
+                .onSuccess { Log.i(TAG, "Concedido $permission: $it") }
+        }
     }
 
     /** Entra en lock task (sin diálogo si es device owner). Nunca lanza excepción. */
