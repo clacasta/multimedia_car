@@ -126,15 +126,16 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** un vídeo normal de YouTube se descarga desde el contenedor sin avisos de «JS runtime» · el README explica el procedimiento de actualización.
 - *Asignada:* claude · 2026-12-13 · *Notas:* `Dockerfile` copia Deno desde `denoland/deno:bin-2.9.9`; `requirements.txt` fija `yt-dlp[default]==2026.12.12` (incluye `yt-dlp-ejs` 0.9.0). Se fija la versión porque Docker cachea la capa de `pip` y `--build` nunca actualizaba yt-dlp; procedimiento de actualización (y arreglo urgente con `pip install -U` en el contenedor) en `server/README.md`. Verificado en el minipc (Docker 27.4): `yt-dlp -v` muestra `JS runtimes: deno-2.9.9` y resuelve los retos con Deno sin avisos; descarga real por la API (jNQXAC9IVRw) → `listo`, H.264 Main L3.1, miniatura 200, `tmp/` vacío.
 
-#### [H] T-018 · Decidir si `/media` y `/thumbs` piden token
+#### [x] T-018 · Decidir si `/media` y `/thumbs` piden token
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py`
 - Hoy cualquiera en la red local puede descargar los vídeos. Ver *Decisiones pendientes* D-1. Cuando haya decisión, pasa a `[ ]`.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* orquestador · 2026-12-14 · *Notas:* Descartada: D-1 decide que `/media` y `/thumbs` siguen **sin token** (se pueden abrir desde el navegador en la red de casa). No hay cambio de código; la API (`/api/*`) sigue protegida.
 
-#### [H] T-019 · Listas de reproducción
-- **Prioridad:** P2 · **Depende de:** T-015 · **Archivos:** `server/mediaserver/app/worker.py`, `README.md`
-- El README dice que se descargan listas, pero el código usa `noplaylist`. Ver D-2.
-- *Asignada:* — · *Notas:* —
+#### [ ] T-019 · Listas de reproducción
+- **Prioridad:** P2 · **Depende de:** T-015 · **Archivos:** `server/mediaserver/app/worker.py`, `main.py`, `config.py`, `panel/index.html`, `server/.env.example`, `README.md`
+- D-2 decide que **se admiten listas**. Una URL de lista (`/playlist?list=…`, canal, etc.) se expande con yt-dlp (`extract_flat`) y cada vídeo se encola como un trabajo propio con la misma categoría, de modo que cada vídeo es un elemento independiente del catálogo. Una URL de vídeo con `&list=` descarga solo ese vídeo (comportamiento actual). Límite configurable `MAX_PLAYLIST_ITEMS` (p. ej. 50). Si T-064 está hecha, los vídeos ya presentes no se duplican.
+- **Criterios:** una lista de N vídeos (N ≤ límite) crea N trabajos y N elementos en el catálogo · una lista más larga solo encola los primeros `MAX_PLAYLIST_ITEMS` y la respuesta/panel lo indica · un vídeo privado o borrado de la lista acaba en error sin afectar a los demás · `MAX_PLAYLIST_ITEMS` documentada en `.env.example` · tests con yt-dlp simulado.
+- *Asignada:* — · *Notas:* Desbloqueada por D-2 (2026-12-14).
 
 #### [x] T-055 · Salida dentro del nivel H.264 3.1 en vídeos panorámicos
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py` · **Origen:** análisis del servidor
@@ -317,8 +318,8 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 
 | ID | Pregunta | Afecta a | Respuesta |
 |----|----------|----------|-----------|
-| D-1 | ¿Deben `/media` y `/thumbs` exigir token? (Más seguro, pero no se podrán abrir los vídeos directamente desde un navegador.) | T-018 | — |
-| D-2 | ¿Se admiten listas de reproducción de YouTube (cada vídeo como un elemento del catálogo) o se quita la mención del README? | T-019 | — |
+| D-1 | ¿Deben `/media` y `/thumbs` exigir token? (Más seguro, pero no se podrán abrir los vídeos directamente desde un navegador.) | T-018 | **Sin token** (propietario, 2026-12-14). |
+| D-2 | ¿Se admiten listas de reproducción de YouTube (cada vídeo como un elemento del catálogo) o se quita la mención del README? | T-019 | **Se admiten listas** (propietario, 2026-12-14). |
 
 Cuando el propietario responda, el agente que lo lea pasa la tarea afectada de `[H]` a `[ ]` y anota la decisión en sus *Notas*.
 
@@ -330,6 +331,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-018, T-019 | orquestador | Decisiones D-1 (sin token: T-018 descartada) y D-2 (se admiten listas: T-019 desbloqueada y detallada). |
 | 2026-12-14 | T-001 | claude | Hecha: borrada la copia duplicada `multimedia_car/` (clon limpio en `8ee3a50`, nada exclusivo). |
 | 2026-12-14 | T-015 | claude | Hecha: cola de trabajos en SQLite que sobrevive a reinicios, con historial acotado. Creada T-064. |
 | 2026-12-14 | T-044 | claude | Hecha: guía de instalación en la tablet, pasos 4–6 probados en emulador. Creadas T-062 y T-063. |
