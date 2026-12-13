@@ -238,11 +238,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** el tiempo cuenta solo con la pantalla encendida · sobrevive a cerrar y abrir la app · se quita con PIN.
 - *Asignada:* — · *Notas:* —
 
-#### [~] T-044 · Guía de instalación en la tablet
+#### [x] T-044 · Guía de instalación en la tablet
 - **Prioridad:** P1 · **Depende de:** T-040 · **Archivos:** `android/README.md`
 - Documentar paso a paso: restablecer la tablet, no añadir cuenta de Google antes de `adb shell dpm set-device-owner …`, instalar la app, fijarla como HOME e instalar la versión de Netflix compatible.
 - **Criterios:** la guía incluye cómo **quitar** el *device owner* para volver a la normalidad.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* Sección «Instalación en la tablet (modo quiosco)» en `android/README.md`: restablecer, asistente sin cuenta de Google, depuración USB, instalar y conceder el permiso de ubicación, `dpm set-device-owner`, fijar como HOME, Netflix, comprobaciones, uso diario y cómo **quitar** el *device owner* (menú de padres, T-061) o restablecer. Pasos 4–6 ejecutados tal cual en el emulador (acaba en `LOCKED`). Creadas T-062 y T-063.
 
 #### [H] T-045 · Probar Netflix en la bq Aquaris M8
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `README.md`
@@ -260,6 +260,18 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - En Android 6 (API 23) `dpm` no tiene `remove-active-admin` y una app *device owner* no se puede desinstalar: sin una opción en la app, la única salida es restablecer de fábrica. Añadir al menú de padres, solo si la app es *device owner*, «Quitar modo administrador» con confirmación, que suelte el bloqueo y llame a `clearDeviceOwnerApp()`.
 - **Criterios:** tras usarla, `dumpsys device_policy` ya no muestra *device owner* y `adb uninstall` funciona · la opción no aparece si la app no es *device owner*.
 - *Asignada:* claude · 2026-12-14 · *Notas:* `Kiosk.removeDeviceOwner()` suelta el bloqueo, cancela el desbloqueo pendiente y llama a `clearDeviceOwnerApp()` y a `removeActiveAdmin()` (en API 23, si la app sigue como administrador activo, `adb uninstall` falla con `DELETE_FAILED_DEVICE_POLICY_MANAGER`). Botón «Quitar modo administrador» con confirmación en el menú de padres, solo si la app es *device owner*. Probado en emulador: sin *device owner* tras usarlo, `adb uninstall` funciona y el botón no aparece sin *device owner*.
+
+#### [ ] T-062 · Conceder el permiso de ubicación como *device owner*
+- **Prioridad:** P2 · **Depende de:** T-040 · **Archivos:** `admin/Kiosk.kt` · **Origen:** T-044
+- La app no pide `ACCESS_COARSE_LOCATION` en tiempo de ejecución (necesario para leer el SSID en Android 6) y la guía lo concede con `adb shell pm grant`. Como *device owner* puede concedérselo sola con `setPermissionGrantState(..., PERMISSION_GRANT_STATE_GRANTED)` (API 23). Quitar el paso de `pm grant` de la guía cuando esté.
+- **Criterios:** tras `dpm set-device-owner` y abrir la app, `dumpsys package` muestra el permiso concedido sin `pm grant` · sin *device owner* no falla.
+- *Asignada:* — · *Notas:* —
+
+#### [ ] T-063 · Firma de release estable
+- **Prioridad:** P2 · **Depende de:** T-003 · **Archivos:** `android/app/build.gradle.kts`, `android/README.md` · **Origen:** T-044
+- La guía instala el APK de depuración, firmado con la clave del PC que compila. Desde otro PC no se puede actualizar, y siendo *device owner* tampoco se puede desinstalar sin T-061. Añadir `signingConfigs.release` que lea el keystore y las contraseñas de `local.properties`, y documentar cómo crear el keystore y guardarlo a salvo.
+- **Criterios:** `./gradlew assembleRelease` genera un APK firmado si hay keystore configurado y compila sin él · ninguna contraseña en archivos versionados · la guía usa el APK de release.
+- *Asignada:* — · *Notas:* —
 
 ### Fase 5 — Panel web y extras
 
@@ -312,6 +324,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-044 | claude | Hecha: guía de instalación en la tablet, pasos 4–6 probados en emulador. Creadas T-062 y T-063. |
 | 2026-12-14 | T-061 | claude | Hecha: quitar *device owner* desde el menú, probado en emulador. |
 | 2026-12-14 | T-061 | claude | Creada al preparar T-044: en API 23 no hay forma por adb de quitar el *device owner*. |
 | 2026-12-14 | T-042 | claude | Hecha: PIN configurable con hash y sal y bloqueo por intentos, probado en emulador. |

@@ -36,6 +36,82 @@ Con Android Studio:
 3. Conecta la tablet con depuración USB e instala: **Run ▸ app**.
 4. Al pulsar el botón de inicio, elige `multimedia_car` como pantalla de inicio **Siempre**.
 
+## Instalación en la tablet (modo quiosco)
+
+Pasos para dejar la bq Aquaris M8 como tablet del coche: la app hace de pantalla de inicio y, como **propietaria del dispositivo** (*device owner*), bloquea la tablet sin diálogos. Los niños no pueden salir con Atrás, Inicio ni Recientes, y Netflix se abre dentro del bloqueo.
+
+> Android solo permite hacer *device owner* una app en una tablet **sin cuentas**. Por eso hay que empezar con la tablet recién restablecida y **no añadir la cuenta de Google** antes del paso 5.
+
+Necesitas: un PC con `adb` ([platform-tools](https://developer.android.com/tools/releases/platform-tools)), el cable USB y la app compilada con tu `local.properties` (ver *Configuración privada*):
+
+```sh
+./gradlew assembleDebug    # genera app/build/outputs/apk/debug/app-debug.apk
+```
+
+### 1. Restablecer la tablet
+
+*Ajustes ▸ Copia de seguridad ▸ Restablecer datos de fábrica*. Si pregunta, **no** borres la tarjeta microSD: ahí están los vídeos.
+
+### 2. Asistente inicial, sin cuenta de Google
+
+Elige idioma y conéctate a la Wi-Fi de casa (la misma que `HOME_WIFI_SSID`). Cuando pida una cuenta de Google, **omítelo**. No añadas ninguna cuenta (Google, correo…) hasta terminar el paso 5.
+
+### 3. Activar la depuración USB
+
+1. *Ajustes ▸ Información de la tablet*: toca 7 veces **Número de compilación**.
+2. *Ajustes ▸ Opciones de desarrollador*: activa **Depuración USB**.
+3. Conecta el cable y acepta en la tablet el aviso «¿Permitir depuración USB?» (marca *Permitir siempre desde este ordenador*).
+
+Comprueba que se ve: `adb devices` debe listar la tablet como `device`.
+
+### 4. Instalar la app
+
+```sh
+adb install app/build/outputs/apk/debug/app-debug.apk
+# Permiso para leer el nombre de la Wi-Fi en Android 6 (la app no lo pide en pantalla)
+adb shell pm grant com.clacasta.multimediacar android.permission.ACCESS_COARSE_LOCATION
+```
+
+### 5. Hacerla propietaria del dispositivo
+
+```sh
+adb shell dpm set-device-owner com.clacasta.multimediacar/.admin.AdminReceiver
+```
+
+Debe responder `Success: Device owner set to package com.clacasta.multimediacar`. Si dice que ya hay cuentas (`already some accounts`), quítalas en *Ajustes ▸ Cuentas* o vuelve al paso 1.
+
+A partir de aquí ya puedes añadir la cuenta de Google si la necesitas, por ejemplo para Netflix.
+
+### 6. Fijarla como pantalla de inicio
+
+Pulsa el botón de inicio y elige **multimedia_car** ▸ **Siempre**. La app arranca y se bloquea sola: solo queda visible el botón Atrás.
+
+### 7. Instalar Netflix
+
+Instala la versión de Netflix compatible con Android 6 (ver *Limitaciones conocidas* en el README principal). Si no está en Play Store, usa `adb install netflix.apk`. Netflix ya está autorizado para abrirse dentro del bloqueo con el botón rojo.
+
+### 8. Comprobar
+
+- Atrás, Inicio y Recientes no sacan de la app.
+- El botón rojo abre Netflix y, al volver con Atrás, se sigue en la app.
+- Menú de padres (pulsación larga en la esquina superior derecha, PIN de `PARENT_PIN`): cambia el PIN con **Cambiar PIN**.
+- Con la tablet cargando y en la Wi-Fi de casa, **Sincronizar ahora** descarga los vídeos.
+
+### Uso diario de los padres
+
+- **Desactivar bloqueo** (menú de padres) libera la tablet durante 15 minutos o hasta reiniciarla, y muestra **Abrir Ajustes**. **Bloquear** vuelve a bloquearla al momento.
+- Para actualizar la app, compila e instala encima con el **mismo ordenador**: `adb install -r app-debug.apk`. La versión de depuración se firma con la clave de ese PC (`~/.android/debug.keystore`). Desde otro PC la instalación falla, y la app no se puede desinstalar mientras sea propietaria del dispositivo.
+
+### Quitar el modo propietario (volver a la normalidad)
+
+En Android 6 no hay ningún comando de `adb` para quitarlo, y la app no se puede desinstalar mientras lo sea. Hazlo desde la propia app:
+
+1. Menú de padres ▸ **Quitar modo administrador** ▸ **Quitar**. El bloqueo pasa a ser el anclaje normal de Android.
+2. Si quieres desinstalarla: `adb uninstall com.clacasta.multimediacar`, o desde *Ajustes ▸ Aplicaciones*.
+3. Elige otra pantalla de inicio al pulsar Inicio.
+
+Si la app no abre o no recuerdas el PIN, la única alternativa es restablecer de fábrica (paso 1), que borra todo lo de la tablet salvo la microSD si no la incluyes.
+
 ## Estructura
 
 | Archivo | Función |
@@ -50,5 +126,5 @@ Con Android Studio:
 
 ## Notas
 
-- En Android 6, leer el nombre de la Wi-Fi requiere conceder el permiso de ubicación a la app.
-- El anclaje de pantalla (`startLockTask`) pide confirmación al usuario si la app no es propietaria del dispositivo.
+- En Android 6, leer el nombre de la Wi-Fi requiere el permiso de ubicación: se concede con `adb shell pm grant` (paso 4).
+- Sin el paso 5 de la instalación, el anclaje de pantalla (`startLockTask`) pide confirmación y se puede salir con Atrás + Recientes.
