@@ -4,6 +4,7 @@ import queue
 import subprocess
 import threading
 import uuid
+from pathlib import Path
 
 import yt_dlp
 
@@ -49,9 +50,31 @@ def _transcode(src: str, dst: str) -> None:
     subprocess.run(cmd, check=True, capture_output=True)
 
 
-def _thumbnail(video: str, dst: str) -> None:
-    cmd = ["ffmpeg", "-y", "-ss", "5", "-i", video, "-frames:v", "1", "-vf", "scale=320:-2", dst]
-    subprocess.run(cmd, check=True, capture_output=True)
+def _probe_duration(video: str) -> float | None:
+    """Duración real del archivo convertido (la de yt-dlp puede faltar o no cuadrar)."""
+    cmd = ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+           "-of", "default=noprint_wrappers=1:nokey=1", video]
+    out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout.strip()
+    try:
+        return float(out)
+    except ValueError:
+        return None
+
+
+def _thumbnail(video: str, dst: Path, duration: float | None) -> None:
+    """Saca un fotograma a los 5 s, o a mitad del vídeo si es más corto.
+
+    Según la versión, ffmpeg falla o termina con código 0 sin escribir nada si el
+    instante está fuera del vídeo: se juzga por el archivo y se reintenta desde 0 s."""
+    first = min(5.0, duration / 2) if duration else 0.0
+    for ss in dict.fromkeys((first, 0.0)):
+        dst.unlink(missing_ok=True)
+        cmd = ["ffmpeg", "-y", "-ss", f"{ss:.3f}", "-i", video,
+               "-frames:v", "1", "-vf", "scale=320:-2", str(dst)]
+        subprocess.run(cmd, capture_output=True)
+        if dst.exists() and dst.stat().st_size > 0:
+            return
+    raise RuntimeError("no se pudo generar la miniatura (¿el vídeo no tiene imagen?)")
 
 
 def _process(job_id: str) -> None:
@@ -60,19 +83,31 @@ def _process(job_id: str) -> None:
         job["status"] = "descargando"
         info, raw = _download(job)
         job["status"] = "convirtiendo"
+        # Todo se genera en tmp/ y solo se publica si vídeo y miniatura están bien:
+        # así un fallo no deja archivos huérfanos ni entradas sin miniatura.
+        tmp_video = TMP_DIR / f"{job_id}.out.mp4"
+        tmp_thumb = TMP_DIR / f"{job_id}.thumb.jpg"
+        _transcode(raw, str(tmp_video))
+        duration = _probe_duration(str(tmp_video))
+        _thumbnail(str(tmp_video), tmp_thumb, duration)
         video = MEDIA_DIR / f"{job_id}.mp4"
         thumb = THUMBS_DIR / f"{job_id}.jpg"
-        _transcode(raw, str(video))
-        _thumbnail(str(video), str(thumb))
-        catalog.add_item({
-            "id": job_id,
-            "title": info.get("title", job_id),
-            "category": job["category"],
-            "duration": info.get("duration"),
-            "video": f"/media/{video.name}",
-            "thumb": f"/thumbs/{thumb.name}",
-            "size": video.stat().st_size,
-        })
+        tmp_thumb.replace(thumb)
+        tmp_video.replace(video)
+        try:
+            catalog.add_item({
+                "id": job_id,
+                "title": info.get("title", job_id),
+                "category": job["category"],
+                "duration": info.get("duration") or (round(duration) if duration else None),
+                "video": f"/media/{video.name}",
+                "thumb": f"/thumbs/{thumb.name}",
+                "size": video.stat().st_size,
+            })
+        except Exception:
+            video.unlink(missing_ok=True)
+            thumb.unlink(missing_ok=True)
+            raise
         job["status"] = "listo"
     except Exception as exc:  # noqa: BLE001
         job["status"] = f"error: {exc}"

@@ -84,11 +84,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** `pytest` pasa desde `server/mediaserver` · no hace falta red ni ffmpeg para ejecutarlos · `DATA_DIR` apunta a un directorio temporal.
 - *Asignada:* — · *Notas:* —
 
-#### [~] T-011 · Miniatura robusta para vídeos cortos
+#### [x] T-011 · Miniatura robusta para vídeos cortos
 - **Prioridad:** P0 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`
 - Con `-ss 5` un vídeo de menos de 5 s no genera miniatura y la tablet recibe un 404. Calcular el instante como `min(5, duración/2)` o reintentar con `-ss 0`.
 - **Criterios:** un vídeo de 2 s genera `thumbs/<id>.jpg` · si aun así falla, el trabajo termina en error y **no** entra en el catálogo · test que lo cubra (si T-010 está hecha).
-- *Asignada:* claude · 2026-12-13 · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* `worker.py`: la duración se mide con `ffprobe` sobre el mp4 convertido; miniatura en `min(5, duración/2)` y reintento a 0 s, juzgando por el archivo y no por el código de salida (ffmpeg 8 falla; otras versiones salen con 0 sin escribir). Vídeo y miniatura se generan en `tmp/` y solo se publican si ambos existen, así un fallo no deja huérfanos en `media/`. Verificado con ffmpeg 8.0 (vídeo de 2 s, de 12 s, solo audio → error sin entrada). Test automático pendiente de T-010. No se pudo probar `docker compose up --build` (sin Docker en el equipo del agente).
 
 #### [ ] T-012 · Limitar la salida a 30 fps
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`, `server/.env.example`
@@ -294,5 +294,6 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-13 | T-011 | claude | Hecha: miniatura robusta para vídeos cortos y publicación atómica de vídeo + miniatura. |
 | 2026-12-13 | T-055…T-058 | claude | Creadas a partir del análisis del servidor (IDs tras T-054 porque T-020 ya existe; ubicadas en la Fase 1). |
 | 2026-12-13 | — | claude | Plan inicial creado a partir del análisis del repositorio. |
