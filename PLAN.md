@@ -70,11 +70,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** no quedan valores reales en archivos versionados · el README de Android explica qué claves poner en `local.properties` · compila sin `local.properties`.
 - *Asignada:* claude · 2026-12-13 · *Notas:* `app/build.gradle.kts` lee `SERVER_URL`, `API_TOKEN`, `HOME_WIFI_SSID` y `PARENT_PIN` de `android/local.properties` (o de `-P` en Gradle, para CI), escapando comillas y barras. Por defecto: token y SSID vacíos; con SSID vacío `SyncWorker` no sincroniza. Nuevo `android/local.properties.example` y tabla de claves en el README. Probado compilando con y sin `local.properties`.
 
-#### [ ] T-004 · Integración continua básica
+#### [~] T-004 · Integración continua básica
 - **Prioridad:** P2 · **Depende de:** T-002, T-010 · **Archivos:** `.github/workflows/ci.yml`
 - Un workflow que, en cada push y PR, ejecute los tests del servidor y `assembleDebug` de la app.
 - **Criterios:** el workflow pasa en `main` · falla si fallan los tests o la compilación.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
 ### Fase 1 — Servidor
 
