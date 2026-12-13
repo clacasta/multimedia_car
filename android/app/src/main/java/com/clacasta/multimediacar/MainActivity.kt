@@ -49,6 +49,20 @@ class MainActivity : AppCompatActivity() {
         }
         // Mantiene a los niños dentro de la app (lock task; sin diálogo si es device owner),
         // salvo que los padres lo hayan desactivado y aún no haya caducado
+        lockIfNeeded()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) lockIfNeeded()
+    }
+
+    /**
+     * Bloquea salvo que los padres lo hayan desactivado. Se llama también al ganar el foco:
+     * tras arrancar, la app se reanuda detrás de la pantalla de bloqueo del sistema y ahí
+     * startLockTask() no tiene efecto.
+     */
+    private fun lockIfNeeded() {
         if (!UnlockState.isUnlocked(this)) Kiosk.lock(this)
     }
 

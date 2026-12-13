@@ -86,6 +86,8 @@ A partir de aquí ya puedes añadir la cuenta de Google si la necesitas, por eje
 
 Pulsa el botón de inicio y elige **multimedia_car** ▸ **Siempre**. La app arranca y se bloquea sola: solo queda visible el botón Atrás.
 
+Si tras actualizar la app vuelve a salir el selector, repite la elección.
+
 ### 7. Instalar Netflix
 
 Instala la versión de Netflix compatible con Android 6 (ver *Limitaciones conocidas* en el README principal). Si no está en Play Store, usa `adb install netflix.apk`. Netflix ya está autorizado para abrirse dentro del bloqueo con el botón rojo.
@@ -117,6 +119,7 @@ Si la app no abre o no recuerdas el PIN, la única alternativa es restablecer de
 | Archivo | Función |
 |---|---|
 | `MainActivity.kt` | Launcher: cuadrícula de miniaturas, botón de Netflix, anclaje de pantalla |
+| `HomeActivity.kt` | Pantalla de inicio invisible que abre `MainActivity` en su propia tarea (necesario para que el bloqueo se mantenga en la bq) |
 | `player/PlayerActivity.kt` | Reproductor Media3 con reanudación y límite de volumen |
 | `sync/SyncWorker.kt` | Sincronización con el servidor solo con la Wi-Fi de casa y cargando |
 | `sync/CatalogSync.kt` | Aplica el catálogo remoto elemento a elemento: un fallo no frena al resto |

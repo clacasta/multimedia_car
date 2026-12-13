@@ -1,6 +1,7 @@
 package com.clacasta.multimediacar.admin
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -31,19 +32,29 @@ object Kiosk {
     /** Autoriza el lock task para esta app y Netflix. Devuelve `false` si no es device owner. */
     fun allowLockTaskPackages(context: Context): Boolean {
         if (!isDeviceOwner(context)) return false
-        return runCatching {
-            dpm(context).setLockTaskPackages(
-                admin(context), arrayOf(context.packageName, NETFLIX_PACKAGE)
-            )
-        }.onFailure { Log.w(TAG, "setLockTaskPackages falló", it) }.isSuccess
+        val dpm = dpm(context)
+        val packages = arrayOf(context.packageName, NETFLIX_PACKAGE)
+        // Solo si hace falta: en la bq Aquaris M8 actualizar la lista justo antes de
+        // startLockTask() hace que el sistema salga del bloqueo nada más entrar.
+        if (packages.all { dpm.isLockTaskPermitted(it) }) return true
+        return runCatching { dpm.setLockTaskPackages(admin(context), packages) }
+            .onFailure { Log.w(TAG, "setLockTaskPackages falló", it) }.isSuccess
     }
 
     /** Entra en lock task (sin diálogo si es device owner). Nunca lanza excepción. */
     fun lock(activity: Activity) {
-        allowLockTaskPackages(activity)
+        val allowed = allowLockTaskPackages(activity)
+        val before = lockTaskState(activity)
         runCatching { activity.startLockTask() }
             .onFailure { Log.w(TAG, "startLockTask falló", it) }
+        Log.i(TAG, "lock: deviceOwner=$allowed estado antes=$before después=${lockTaskState(activity)}")
     }
+
+    fun isLocked(context: Context) = lockTaskState(context) != 0
+
+    /** 0 = ninguno, 1 = bloqueo de device owner, 2 = anclaje de pantalla. */
+    private fun lockTaskState(context: Context): Int =
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).lockTaskModeState
 
     /**
      * Deja de ser *device owner* (en API 23 no hay otra forma salvo restablecer de fábrica).

@@ -13,7 +13,7 @@
         android:theme="@style/Theme.MultimediaCar"
         android:usesCleartextTraffic="true">
 
-        <!-- Launcher: sustituye a la pantalla de inicio -->
+        <!-- Launcher de los niños. No es la HOME: ver HomeActivity -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -22,6 +22,21 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Pantalla de inicio: trampolín invisible hacia MainActivity, en otra tarea
+             (en la bq Aquaris M8 el lock task no se mantiene en la tarea de HOME) -->
+        <activity
+            android:name=".HomeActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
