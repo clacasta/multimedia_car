@@ -131,11 +131,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - Hoy cualquiera en la red local puede descargar los vídeos. Ver *Decisiones pendientes* D-1. Cuando haya decisión, pasa a `[ ]`.
 - *Asignada:* orquestador · 2026-12-14 · *Notas:* Descartada: D-1 decide que `/media` y `/thumbs` siguen **sin token** (se pueden abrir desde el navegador en la red de casa). No hay cambio de código; la API (`/api/*`) sigue protegida.
 
-#### [~] T-019 · Listas de reproducción
+#### [x] T-019 · Listas de reproducción
 - **Prioridad:** P2 · **Depende de:** T-015 · **Archivos:** `server/mediaserver/app/worker.py`, `main.py`, `config.py`, `panel/index.html`, `server/.env.example`, `README.md`
 - D-2 decide que **se admiten listas**. Una URL de lista (`/playlist?list=…`, canal, etc.) se expande con yt-dlp (`extract_flat`) y cada vídeo se encola como un trabajo propio con la misma categoría, de modo que cada vídeo es un elemento independiente del catálogo. Una URL de vídeo con `&list=` descarga solo ese vídeo (comportamiento actual). Límite configurable `MAX_PLAYLIST_ITEMS` (p. ej. 50). Si T-064 está hecha, los vídeos ya presentes no se duplican.
 - **Criterios:** una lista de N vídeos (N ≤ límite) crea N trabajos y N elementos en el catálogo · una lista más larga solo encola los primeros `MAX_PLAYLIST_ITEMS` y la respuesta/panel lo indica · un vídeo privado o borrado de la lista acaba en error sin afectar a los demás · `MAX_PLAYLIST_ITEMS` documentada en `.env.example` · tests con yt-dlp simulado.
-- *Asignada:* claude · 2026-12-14 · *Notas:* Desbloqueada por D-2 (2026-12-14).
+- *Asignada:* claude · 2026-12-14 · *Notas:* Desbloqueada por D-2 (2026-12-14). Hecha: `request()` mira la URL con `inspect()` (yt-dlp `process=False`); si es una lista, `_videos()` recorre sus entradas, entrando en listas anidadas (las pestañas de un canal) hasta 3 niveles, y encola un trabajo por vídeo con la misma categoría y su clave de T-064 (no repite lo que ya está en la cola, en el catálogo o dos veces en la lista). Se toman `MAX_PLAYLIST_ITEMS` (50, en `config.py` y `.env.example`); la respuesta `{"playlist", "jobs", "duplicates", "truncated", "limit"}` y el panel lo indican. `watch?v=…&list=…` sigue siendo un solo vídeo. README raíz y `server/README.md` actualizados. 8 tests nuevos (74). Verificado en el minipc con `MAX_PLAYLIST_ITEMS=5`: lista de 19 → 5 trabajos y `truncated`; repetirla → 5 duplicados; `@BlenderStudio` → 5 vídeos; `&list=` → duplicado del primero. El caso del vídeo privado solo está probado con yt-dlp simulado.
 
 #### [x] T-055 · Salida dentro del nivel H.264 3.1 en vídeos panorámicos
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py` · **Origen:** análisis del servidor
@@ -331,6 +331,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-019 | claude | Hecha: listas y canales se expanden en un trabajo por vídeo, con límite y sin duplicados. |
 | 2026-12-14 | T-064 | claude | Hecha: no se duplican vídeos ya en la cola o en el catálogo; aviso en el panel. |
 | 2026-12-14 | T-057 | claude | Hecha: no se descarga si el servidor tiene menos de MIN_FREE_GB libres. |
 | 2026-12-14 | T-058 | claude | Hecha: token comparado en tiempo constante y aviso si está vacío. |

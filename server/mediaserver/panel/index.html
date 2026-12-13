@@ -15,7 +15,7 @@
 </head>
 <body>
 <h1>Panel de padres</h1>
-<p class="muted">Añade un enlace de YouTube. El servidor lo descarga, lo convierte y la tablet lo sincroniza al llegar a casa.</p>
+<p class="muted">Añade un enlace de YouTube (un vídeo, una lista o un canal). El servidor lo descarga, lo convierte y la tablet lo sincroniza al llegar a casa.</p>
 
 <form id="add">
   <input id="token" type="password" placeholder="Token" required>
@@ -80,8 +80,14 @@ document.getElementById('add').addEventListener('submit', async e => {
   });
   const res = r.ok ? await r.json() : null;
   const avisos = { cola: 'Ese vídeo ya está en la cola.', catalogo: 'Ese vídeo ya está en el catálogo.' };
-  document.getElementById('aviso').textContent =
-    !r.ok ? `Error ${r.status}` : (avisos[res.duplicate] || '');
+  let aviso = !r.ok ? `Error ${r.status}` : (avisos[res.duplicate] || '');
+  if (r.ok && res.playlist !== undefined) {
+    aviso = `Lista «${res.playlist}»: ${res.jobs.length} vídeos añadidos a la cola`;
+    if (res.duplicates) aviso += `, ${res.duplicates} ya estaban`;
+    if (res.truncated) aviso += `. Solo se han tomado los ${res.limit} primeros (MAX_PLAYLIST_ITEMS)`;
+    aviso += '.';
+  }
+  document.getElementById('aviso').textContent = aviso;
   document.getElementById('url').value = '';
   refresh();
 });

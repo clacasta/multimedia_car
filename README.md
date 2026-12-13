@@ -43,7 +43,7 @@ Cada carpeta tiene su propio README con instrucciones.
 ## Componentes
 
 ### Servidor (VM o LXC en Proxmox)
-- **yt-dlp**: descarga los vídeos y listas pedidos.
+- **yt-dlp**: descarga los vídeos pedidos. Una lista o un canal se expande en un vídeo independiente por entrada (como mucho `MAX_PLAYLIST_ITEMS`, 50 por defecto) y no se repiten los que ya están.
 - **ffmpeg**: transcodifica a H.264 720p + AAC, que el MT8163 decodifica por hardware.
 - **Catálogo**: JSON con metadatos y miniaturas, servido por HTTP.
 - **Panel web de padres**: añadir enlaces, organizar por niño o categoría y ver el espacio libre de la tablet.

@@ -17,6 +17,8 @@ VIDEO_BITRATE = os.getenv("VIDEO_BITRATE", "1500k")
 JOB_HISTORY = int(os.getenv("JOB_HISTORY", "50"))
 # Espacio libre mínimo en DATA_DIR (GB) para aceptar una descarga
 MIN_FREE_GB = float(os.getenv("MIN_FREE_GB", "5"))
+# Vídeos que se encolan como mucho al pedir una lista o un canal
+MAX_PLAYLIST_ITEMS = int(os.getenv("MAX_PLAYLIST_ITEMS", "50"))
 
 for d in (MEDIA_DIR, THUMBS_DIR, TMP_DIR):
     d.mkdir(parents=True, exist_ok=True)

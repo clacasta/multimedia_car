@@ -31,8 +31,8 @@ def datos_limpios(monkeypatch):
     monkeypatch.setattr(worker, "_queue", queue.Queue())
     # Nunca arrancar el hilo real: descargaría de verdad.
     monkeypatch.setattr(worker, "start", lambda: None)
-    # resolve() consulta a yt-dlp por la red; en los tests, «no identificado» por defecto.
-    monkeypatch.setattr(worker, "resolve", lambda url: None)
+    # inspect() consulta a yt-dlp por la red; en los tests, «no identificado» por defecto.
+    monkeypatch.setattr(worker, "inspect", lambda url: None)
     yield
 
 

@@ -17,12 +17,17 @@ Panel de padres: `http://<ip-del-servidor>:8080/`
 | Método | Ruta | Uso |
 |---|---|---|
 | GET | `/api/catalog` | Catálogo que descarga la tablet |
-| POST | `/api/requests` | `{ "url": "...", "category": "Dibujos" }` |
+| POST | `/api/requests` | `{ "url": "...", "category": "Dibujos" }` · ver abajo |
 | GET | `/api/jobs` | Estado de las descargas |
 | DELETE | `/api/items/{id}` | Quita un vídeo del catálogo |
 | GET | `/media/{id}.mp4`, `/thumbs/{id}.jpg` | Archivos para la tablet |
 
 Todas las rutas `/api` piden la cabecera `X-Token`.
+
+`POST /api/requests` admite un vídeo, una lista o un canal:
+
+- **Vídeo:** `{"job": "<id>", "duplicate": null}`. Si ya estaba en la cola o en el catálogo no se crea otro trabajo: `{"job": "<id>", "duplicate": "cola"}` o `{"item": "<id>", "duplicate": "catalogo"}`. Los duplicados se detectan por el vídeo (extractor + id de yt-dlp), no por la URL: `youtu.be/…`, `watch?v=…&t=…` o `/shorts/…` del mismo vídeo cuentan como uno.
+- **Lista o canal:** un trabajo por vídeo, con la misma categoría: `{"playlist": "<título>", "jobs": [...], "duplicates": n, "truncated": bool, "limit": 50}`. Solo se toman los `MAX_PLAYLIST_ITEMS` primeros (`truncated` lo indica). Una URL de vídeo con `&list=` descarga solo ese vídeo.
 
 ## yt-dlp: mantenerlo al día
 

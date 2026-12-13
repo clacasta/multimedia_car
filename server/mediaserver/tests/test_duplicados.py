@@ -4,7 +4,7 @@ import pytest
 from app import catalog, worker
 
 YT = "Youtube:jNQXAC9IVRw"
-RESOLVE_REAL = worker.resolve  # antes de que el conftest lo sustituya
+INSPECT_REAL = worker.inspect  # antes de que el conftest lo sustituya
 
 
 @pytest.fixture
@@ -16,7 +16,11 @@ def resuelve(monkeypatch):
         "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLx": YT,
         "https://www.youtube.com/watch?v=otro": "Youtube:otro",
     }
-    monkeypatch.setattr(worker, "resolve", lambda url: claves.get(url))
+    def inspect(url):
+        clave = claves.get(url)
+        return {"extractor_key": clave.split(":")[0], "id": clave.split(":")[1]} if clave else None
+
+    monkeypatch.setattr(worker, "inspect", inspect)
 
 
 def pedir(client, auth, url):
@@ -101,13 +105,13 @@ class YDL:
         return YDL.resultado
 
 
-def test_resolve(monkeypatch):
-    monkeypatch.setattr(worker, "resolve", RESOLVE_REAL)
+def test_inspect(monkeypatch):
+    monkeypatch.setattr(worker, "inspect", INSPECT_REAL)
     monkeypatch.setattr(worker.yt_dlp, "YoutubeDL", YDL)
     YDL.resultado = {"extractor_key": "Youtube", "id": "jNQXAC9IVRw"}
-    assert worker.resolve("https://youtu.be/jNQXAC9IVRw") == YT
+    assert worker.source_key(worker.inspect("https://youtu.be/jNQXAC9IVRw")) == YT
     YDL.resultado = RuntimeError("Private video")
-    assert worker.resolve("https://youtu.be/privado") is None
+    assert worker.inspect("https://youtu.be/privado") is None
 
 
 def test_migracion_de_base_antigua():

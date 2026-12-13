@@ -1,5 +1,6 @@
 """Cola de trabajos: descarga con yt-dlp y convierte con ffmpeg a un formato
 que el MT8163 de la bq Aquaris M8 decodifica por hardware (H.264 + AAC)."""
+import itertools
 import logging
 import queue
 import shutil
@@ -15,7 +16,7 @@ from pathlib import Path
 import yt_dlp
 
 from . import catalog
-from .config import (DATA_DIR, JOB_HISTORY, JOBS_DB, MAX_FPS, MIN_FREE_GB, MAX_HEIGHT, MAX_WIDTH, MEDIA_DIR, THUMBS_DIR,
+from .config import (DATA_DIR, JOB_HISTORY, JOBS_DB, MAX_FPS, MAX_PLAYLIST_ITEMS, MIN_FREE_GB, MAX_HEIGHT, MAX_WIDTH, MEDIA_DIR, THUMBS_DIR,
                      TMP_DIR, VIDEO_BITRATE)
 
 # Logger propio con salida a stderr: así los errores aparecen en `docker compose logs`
@@ -128,17 +129,40 @@ def source_key(info: dict) -> str | None:
     return f"{ie}:{vid}" if ie and vid else None
 
 
-def resolve(url: str) -> str | None:
-    """Clave del vídeo de `url` sin descargarlo. None si yt-dlp no puede resolverla
-    (privado, red caída…): el trabajo se encola igual y el error saldrá al procesarlo."""
+def inspect(url: str) -> dict | None:
+    """Lo que yt-dlp sabe de `url` sin descargar nada (vídeo, redirección o lista con
+    entradas perezosas). None si no puede (privado, red caída…): en ese caso el
+    trabajo se encola igual y el error saldrá al procesarlo."""
     opts = {"noplaylist": True, "quiet": True, "no_warnings": True, "skip_download": True}
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(url, download=False, process=False)
+            return ydl.extract_info(url, download=False, process=False)
     except Exception as exc:  # noqa: BLE001
         log.warning("No se pudo identificar %s antes de encolar: %s", url, exc)
         return None
-    return source_key(info or {})
+
+
+def _is_playlist_link(entry: dict) -> bool:
+    """Entrada que apunta a otra lista (p. ej. una pestaña de un canal), no a un vídeo."""
+    ie = entry.get("ie_key") or ""
+    return entry.get("_type") in ("url", "url_transparent") and (ie.endswith("Tab") or "Playlist" in ie)
+
+
+def _videos(playlist: dict, depth: int = 0):
+    """Recorre las entradas de una lista, entrando en listas anidadas (un canal son
+    sus pestañas Videos, Live, Shorts…). Genera las entradas de vídeo."""
+    for entry in playlist.get("entries") or []:
+        if not entry:
+            continue
+        if entry.get("_type") == "playlist" or _is_playlist_link(entry):
+            if depth >= 3:
+                continue
+            sub = entry if entry.get("_type") == "playlist" else inspect(entry["url"])
+            if sub and sub.get("_type") == "playlist":
+                yield from _videos(sub, depth + 1)
+            continue
+        if entry.get("url") or entry.get("webpage_url"):
+            yield entry
 
 
 def find_duplicate(source: str | None) -> dict | None:
@@ -159,10 +183,37 @@ def find_duplicate(source: str | None) -> dict | None:
 _enqueue_lock = threading.Lock()
 
 
+def _request_playlist(url: str, category: str, info: dict) -> dict:
+    """Una lista o canal: un trabajo por vídeo (hasta MAX_PLAYLIST_ITEMS), sin duplicados."""
+    entries = list(itertools.islice(_videos(info), MAX_PLAYLIST_ITEMS + 1))
+    truncated = len(entries) > MAX_PLAYLIST_ITEMS
+    queued, duplicates, seen = [], 0, set()
+    with _enqueue_lock:
+        for entry in entries[:MAX_PLAYLIST_ITEMS]:
+            source = source_key(entry)
+            if source and (source in seen or find_duplicate(source)):
+                duplicates += 1
+                continue
+            seen.add(source)
+            queued.append(enqueue(entry.get("url") or entry["webpage_url"], category, source))
+    title = info.get("title") or url
+    log.info("Lista «%s»: %d encolados, %d ya estaban%s", title, len(queued), duplicates,
+             f", recortada a {MAX_PLAYLIST_ITEMS}" if truncated else "")
+    return {"playlist": title, "jobs": queued, "duplicates": duplicates,
+            "truncated": truncated, "limit": MAX_PLAYLIST_ITEMS}
+
+
 def request(url: str, category: str) -> dict:
-    """Atiende una petición: si el vídeo ya está en la cola o en el catálogo, no
-    crea otro trabajo y devuelve el existente."""
-    source = resolve(url)
+    """Atiende una petición.
+
+    - Vídeo: {"job": id, "duplicate": None}; si ya estaba en la cola o en el catálogo,
+      no crea otro trabajo y devuelve {"job"|"item": id, "duplicate": "cola"|"catalogo"}.
+    - Lista o canal: {"playlist": título, "jobs": [...], "duplicates": n,
+      "truncated": bool, "limit": MAX_PLAYLIST_ITEMS}."""
+    info = inspect(url)
+    if info and info.get("_type") == "playlist":
+        return _request_playlist(url, category, info)
+    source = source_key(info) if info else None
     with _enqueue_lock:  # dos peticiones iguales a la vez no deben colarse las dos
         dup = find_duplicate(source)
         if dup:
