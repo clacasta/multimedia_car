@@ -161,11 +161,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** con token vacío aparece el aviso en `docker compose logs` · con token configurado, uno incorrecto da 401 y el correcto 200.
 - *Asignada:* claude · 2026-12-14 · *Notas:* `check_token` compara con `hmac.compare_digest` sobre bytes (tiempo constante; admite cabeceras no ASCII sin fallar). Con `API_TOKEN` vacío, el `lifespan` escribe un WARNING en el logger `mediaserver` (stderr, el mismo que llega a `docker compose logs` según T-014). 4 tests nuevos (54). Verificado con `uvicorn`: token vacío → aviso y API abierta; token definido → sin aviso y 401 sin cabecera.
 
-#### [ ] T-059 · Cadencia uniforme al reducir fotogramas
+#### [~] T-059 · Cadencia uniforme al reducir fotogramas
 - **Prioridad:** P3 · **Depende de:** T-012 · **Archivos:** `server/mediaserver/app/worker.py` · **Origen:** T-012
 - `-fpsmax 30` convierte 50 fps en 30 descartando fotogramas de forma irregular (tirones visibles en travellings) y 59,94 en 30 exactos. Mejor dividir entre el menor entero que deje la frecuencia ≤ `MAX_FPS` (50→25, 59,94→29,97, 60→30), leyendo la frecuencia de origen con `ffprobe`.
 - **Criterios:** 50 fps sale a 25 · 59,94 sale a 29,97 · 60 sale a 30 · 25 se queda en 25.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [x] T-064 · Evitar vídeos duplicados
 - **Prioridad:** P3 · **Depende de:** T-015 · **Archivos:** `server/mediaserver/app/worker.py`, `main.py`, `panel/index.html` · **Origen:** T-015
