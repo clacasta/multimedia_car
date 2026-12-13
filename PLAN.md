@@ -188,11 +188,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 
 ### Fase 3 — Sincronización
 
-#### [ ] T-030 · Sincronización tolerante a fallos
+#### [~] T-030 · Sincronización tolerante a fallos
 - **Prioridad:** P0 · **Depende de:** — · **Archivos:** `android/.../sync/SyncWorker.kt`, `data/Catalog.kt`
 - Hoy un solo vídeo que falla impide guardar el catálogo nuevo. Capturar errores por elemento, guardar el catálogo con los elementos completos y borrar lo antiguo solo si ya no está en el catálogo remoto.
 - **Criterios:** con un elemento que da 404, el resto se descarga y aparece en la tablet · el elemento fallido se reintenta en la siguiente sincronización · un fallo al bajar el propio catálogo sigue devolviendo `retry()`.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
 #### [ ] T-031 · Comprobar espacio libre
 - **Prioridad:** P1 · **Depende de:** T-030 · **Archivos:** `SyncWorker.kt`
