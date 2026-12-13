@@ -24,7 +24,7 @@ def ffmpeg_falso(monkeypatch):
     def run(cmd, **kwargs):
         estado["llamadas"].append(cmd)
         if cmd[0] == "ffprobe":
-            return subprocess.CompletedProcess(cmd, 0, stdout=estado["duracion"] + "\n", stderr="")
+            return subprocess.CompletedProcess(cmd, 0, (estado["duracion"] + "\n").encode(), b"")
         dst = cmd[-1]
         if dst.endswith(".jpg"):
             if estado["fallos_miniatura"] > 0:
@@ -92,15 +92,99 @@ def test_sin_miniatura_no_entra_en_catalogo(descarga_falsa, ffmpeg_falso):
     assert list(config.TMP_DIR.iterdir()) == []
 
 
-def test_fallo_de_conversion(descarga_falsa, monkeypatch):
+STDERR_CORRUPTO = (
+    b"[mov,mp4,m4a,3gp,3g2,mj2 @ 0x55d] moov atom not found\n"
+    + b"".join(f"linea de relleno {n}\n".encode() for n in range(10))
+    + b"\n/tmp/abc.mkv: Invalid data found when processing input\n"
+)
+
+
+@pytest.fixture
+def log_capturado(monkeypatch, caplog):
+    # El logger no propaga (tiene su propio handler a stderr); en tests sí, para caplog.
+    monkeypatch.setattr(worker.log, "propagate", True)
+    caplog.set_level("INFO", logger="mediaserver")
+    return caplog
+
+
+def test_fallo_de_conversion_muestra_la_causa(descarga_falsa, monkeypatch, log_capturado):
+    """T-014: el error del trabajo y el log llevan las últimas líneas de stderr de ffmpeg."""
     def run(cmd, **kwargs):
-        raise subprocess.CalledProcessError(1, cmd)
+        return subprocess.CompletedProcess(cmd, 1, b"", STDERR_CORRUPTO)
 
     monkeypatch.setattr(worker.subprocess, "run", run)
     job_id = procesar()
-    assert worker.jobs[job_id]["status"].startswith("error:")
+    status = worker.jobs[job_id]["status"]
+    assert status.startswith("error: ffmpeg (conversión) falló: ")
+    assert status.endswith("Invalid data found when processing input")
+    assert "moov atom" not in status  # solo las STDERR_LINES últimas líneas
+    assert status.count(" · ") == worker.STDERR_LINES - 1
     assert catalog.load()["items"] == []
     assert list(config.TMP_DIR.iterdir()) == []
+    [error] = [r for r in log_capturado.records if r.levelname == "ERROR"]
+    assert job_id in error.getMessage() and "Invalid data found" in error.getMessage()
+    assert not error.exc_info  # error conocido: sin traza
+
+
+def test_fallo_sin_stderr_da_el_codigo(descarga_falsa, monkeypatch):
+    monkeypatch.setattr(worker.subprocess, "run",
+                        lambda cmd, **kw: subprocess.CompletedProcess(cmd, 69, b"", b""))
+    job_id = procesar()
+    assert worker.jobs[job_id]["status"] == "error: ffmpeg (conversión) falló: código 69"
+
+
+def test_error_inesperado_se_registra_con_traza(monkeypatch, log_capturado):
+    def fake(job):
+        raise KeyError("algo raro")
+
+    monkeypatch.setattr(worker, "_download", fake)
+    procesar()
+    [error] = [r for r in log_capturado.records if r.levelname == "ERROR"]
+    assert error.exc_info
+
+
+def test_trabajo_listo_se_registra(descarga_falsa, ffmpeg_falso, log_capturado):
+    job_id = procesar()
+    assert any(f"Trabajo {job_id} listo" in r.getMessage() for r in log_capturado.records)
+
+
+class YoutubeDLFalso:
+    """Sustituye a yt_dlp.YoutubeDL: guarda las opciones y devuelve `info`."""
+    opciones: dict = {}
+    info: dict = {}
+
+    def __init__(self, opts):
+        YoutubeDLFalso.opciones = opts
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def extract_info(self, url, download):
+        assert download is True
+        return YoutubeDLFalso.info
+
+    def prepare_filename(self, info):  # no debe usarse
+        raise AssertionError("prepare_filename no es fiable tras fusionar formatos")
+
+
+def test_descarga_usa_la_ruta_real(monkeypatch):
+    """T-013: la ruta sale de requested_downloads (vídeo + audio ya fusionados)."""
+    monkeypatch.setattr(worker.yt_dlp, "YoutubeDL", YoutubeDLFalso)
+    final = str(config.TMP_DIR / "abc.mkv")
+    YoutubeDLFalso.info = {"title": "T", "ext": "webm", "requested_downloads": [{"filepath": final}]}
+    info, raw = worker._download({"id": "abc", "url": "https://example.com/v"})
+    assert raw == final
+    assert "writethumbnail" not in YoutubeDLFalso.opciones
+
+
+def test_descarga_sin_ruta_es_error(monkeypatch):
+    monkeypatch.setattr(worker.yt_dlp, "YoutubeDL", YoutubeDLFalso)
+    YoutubeDLFalso.info = {"title": "T"}
+    with pytest.raises(RuntimeError, match="no informó del archivo"):
+        worker._download({"id": "abc", "url": "https://example.com/v"})
 
 
 def test_fallo_de_descarga(monkeypatch):

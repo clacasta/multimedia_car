@@ -96,17 +96,17 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** un vídeo de origen a 60 fps sale a 30 fps (`ffprobe`) · uno de 25 fps se queda en 25 fps · `MAX_FPS` documentada en `.env.example`.
 - *Asignada:* claude · 2026-12-13 · *Notas:* `-fpsmax $MAX_FPS` en `_transcode` (no `fps=30`, que subiría los vídeos lentos duplicando fotogramas); `MAX_FPS` en `config.py` y `.env.example`. Verificado con ffmpeg 8.0: 60→30, 59,94→30, 50→30, 30→30, 29,97→29,97 y 25→25 fps. Mejora de cadencia en T-059.
 
-#### [~] T-013 · Ruta del archivo descargado fiable
+#### [x] T-013 · Ruta del archivo descargado fiable
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`
 - Usar `info["requested_downloads"][0]["filepath"]` en lugar de `prepare_filename` y quitar `writethumbnail`, que descarga una miniatura que no se usa.
 - **Criterios:** el flujo descarga → conversión funciona con un vídeo de formatos separados (vídeo + audio fusionados) · en `data/tmp` no queda nada tras el trabajo.
-- *Asignada:* claude · 2026-12-13 · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* `_download` devuelve `info["requested_downloads"][0]["filepath"]` (error claro si falta) y ya no usa `writethumbnail`. Tests con un `YoutubeDL` simulado. Verificado con Docker en el minipc: vídeo de YouTube con formatos 395+251 (vídeo + audio fusionados) → `listo`, `data/tmp` vacío.
 
-#### [~] T-014 · Mensajes de error útiles
+#### [x] T-014 · Mensajes de error útiles
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`
 - Cuando ffmpeg falla, guardar en el trabajo las últimas líneas de su stderr y escribir el error en el log del contenedor.
 - **Criterios:** un archivo de entrada corrupto muestra en `/api/jobs` un error que menciona la causa de ffmpeg · el error aparece en `docker compose logs`.
-- *Asignada:* claude · 2026-12-13 · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* `_run()` ejecuta ffmpeg/ffprobe con `-loglevel error` y, si fallan, lanza `FFmpegError` con las 5 últimas líneas de stderr (`STDERR_LINES`). Logger `mediaserver` con handler propio a stderr: registra inicio, fin y errores (con traza solo si el error es inesperado). Verificado en el minipc: un .mp4 corrupto deja en `/api/jobs` «error: ffmpeg (conversión) falló: … moov atom not found · … Invalid data found when processing input» y la misma línea en `docker compose logs`. 5 tests nuevos (37 en total).
 
 #### [ ] T-015 · Persistir la cola de trabajos
 - **Prioridad:** P2 · **Depende de:** T-010 · **Archivos:** `server/mediaserver/app/worker.py`, `config.py`
@@ -306,6 +306,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-13 | T-013, T-014 | claude | Hechas: ruta real del archivo descargado y errores de ffmpeg con causa en el trabajo y en el log. |
 | 2026-12-13 | T-041 | claude | Hecha: desbloqueo temporal (15 min o reinicio) y botón «Bloquear», probado en emulador. |
 | 2026-12-13 | T-004 | claude | Hecha: CI con tests del servidor, imagen Docker y compilación + tests de la app. |
 | 2026-12-13 | T-031 | claude | Hecha: comprobación de espacio libre antes de cada descarga. |
