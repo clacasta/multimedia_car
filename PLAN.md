@@ -238,11 +238,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** el tiempo cuenta solo con la pantalla encendida · sobrevive a cerrar y abrir la app · se quita con PIN.
 - *Asignada:* — · *Notas:* —
 
-#### [ ] T-044 · Guía de instalación en la tablet
+#### [~] T-044 · Guía de instalación en la tablet
 - **Prioridad:** P1 · **Depende de:** T-040 · **Archivos:** `android/README.md`
 - Documentar paso a paso: restablecer la tablet, no añadir cuenta de Google antes de `adb shell dpm set-device-owner …`, instalar la app, fijarla como HOME e instalar la versión de Netflix compatible.
 - **Criterios:** la guía incluye cómo **quitar** el *device owner* para volver a la normalidad.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [H] T-045 · Probar Netflix en la bq Aquaris M8
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `README.md`
