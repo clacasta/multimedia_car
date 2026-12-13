@@ -1,0 +1,10 @@
+# Copia este archivo como local.properties (no se versiona) y ajusta los valores.
+# Android Studio añade aquí también sdk.dir con la ruta del Android SDK.
+
+# Servidor casero (IP fija en la red de casa) y el mismo API_TOKEN que server/.env
+SERVER_URL=http://192.168.1.10:8080
+API_TOKEN=cambia-esto
+# Nombre exacto de la Wi-Fi de casa: la tablet solo sincroniza con ella
+HOME_WIFI_SSID=MiWifi
+# PIN del menú de padres
+PARENT_PIN=1234

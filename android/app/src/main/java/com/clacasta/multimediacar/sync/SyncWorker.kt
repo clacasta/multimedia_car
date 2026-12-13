@@ -70,6 +70,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     }
 
     private fun onHomeWifi(): Boolean {
+        if (BuildConfig.HOME_WIFI_SSID.isEmpty()) return false // sin configurar: no sincroniza
         val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         val ssid = wifi.connectionInfo?.ssid?.trim('"') ?: return false
         return ssid == BuildConfig.HOME_WIFI_SSID

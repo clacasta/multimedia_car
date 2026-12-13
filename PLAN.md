@@ -64,11 +64,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** `./gradlew assembleDebug` compila desde `android/` · el JAR del wrapper está versionado.
 - *Asignada:* claude · 2026-12-13 · *Notas:* Wrapper de Gradle 8.11.1 (mínimo 8.9 para AGP 8.7.3) con `distributionSha256Sum` fijado. `.gitattributes` fuerza LF en `gradlew` y CRLF en `.bat`. README de Android con requisitos (JDK 17, SDK 35, `ANDROID_HOME`) y comandos de terminal.
 
-#### [~] T-003 · Sacar los secretos del `build.gradle.kts`
+#### [x] T-003 · Sacar los secretos del `build.gradle.kts`
 - **Prioridad:** P1 · **Depende de:** T-002 · **Archivos:** `android/app/build.gradle.kts`, `android/README.md`
 - `SERVER_URL`, `API_TOKEN`, `HOME_WIFI_SSID` y `PARENT_PIN` deben leerse de `android/local.properties` (ya ignorado), con valores por defecto inocuos.
 - **Criterios:** no quedan valores reales en archivos versionados · el README de Android explica qué claves poner en `local.properties` · compila sin `local.properties`.
-- *Asignada:* claude · 2026-12-13 · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* `app/build.gradle.kts` lee `SERVER_URL`, `API_TOKEN`, `HOME_WIFI_SSID` y `PARENT_PIN` de `android/local.properties` (o de `-P` en Gradle, para CI), escapando comillas y barras. Por defecto: token y SSID vacíos; con SSID vacío `SyncWorker` no sincroniza. Nuevo `android/local.properties.example` y tabla de claves en el README. Probado compilando con y sin `local.properties`.
 
 #### [ ] T-004 · Integración continua básica
 - **Prioridad:** P2 · **Depende de:** T-002, T-010 · **Archivos:** `.github/workflows/ci.yml`
@@ -300,6 +300,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-13 | T-003 | claude | Hecha: secretos fuera del repositorio, en `local.properties`. |
 | 2026-12-13 | T-030 | claude | Hecha: sincronización tolerante a fallos por elemento, con tests. |
 | 2026-12-13 | T-010 | claude | Hecha: 32 tests de pytest para catálogo, API y worker, sin red ni ffmpeg. |
 | 2026-12-13 | T-020 | claude | Hecha: tope de volumen dentro de ExoPlayer. |

@@ -1,6 +1,22 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+// Configuración privada en android/local.properties (no versionado; ver local.properties.example).
+// También se puede pasar como propiedad de Gradle, p. ej. en CI: -PAPI_TOKEN=...
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.reader(Charsets.UTF_8)?.use { load(it) }
+}
+
+/** Valor de configuración como literal Java para BuildConfig. */
+fun config(key: String, default: String): String {
+    val value = localProps.getProperty(key)
+        ?: providers.gradleProperty(key).orNull
+        ?: default
+    return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 }
 
 android {
@@ -15,12 +31,13 @@ android {
         versionCode = 1
         versionName = "0.1.0"
 
-        // Dirección del servidor casero y token (ver server/.env)
-        buildConfigField("String", "SERVER_URL", "\"http://192.168.1.10:8080\"")
-        buildConfigField("String", "API_TOKEN", "\"cambia-esto\"")
-        // Nombre de la red Wi-Fi de casa: solo se sincroniza con ella
-        buildConfigField("String", "HOME_WIFI_SSID", "\"MiWifi\"")
-        buildConfigField("String", "PARENT_PIN", "\"1234\"")
+        // Valores por defecto inocuos: sin local.properties compila, pero no sincroniza.
+        // Dirección del servidor casero y token (el mismo API_TOKEN que server/.env)
+        buildConfigField("String", "SERVER_URL", config("SERVER_URL", "http://192.168.1.10:8080"))
+        buildConfigField("String", "API_TOKEN", config("API_TOKEN", ""))
+        // Nombre de la red Wi-Fi de casa: solo se sincroniza con ella (vacío = nunca)
+        buildConfigField("String", "HOME_WIFI_SSID", config("HOME_WIFI_SSID", ""))
+        buildConfigField("String", "PARENT_PIN", config("PARENT_PIN", "1234"))
     }
 
     buildFeatures {
