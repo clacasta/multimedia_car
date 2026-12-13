@@ -280,13 +280,13 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** `./gradlew assembleRelease` genera un APK firmado si hay keystore configurado y compila sin él · ninguna contraseña en archivos versionados · la guía usa el APK de release.
 - *Asignada:* — · *Notas:* —
 
-#### [x] T-064 · El bloqueo no se mantenía en la bq Aquaris M8
+#### [x] T-066 · El bloqueo no se mantenía en la bq Aquaris M8
 - **Prioridad:** P0 · **Depende de:** T-040 · **Archivos:** nuevo `HomeActivity.kt`, `AndroidManifest.xml`, `MainActivity.kt`, `admin/Kiosk.kt` · **Origen:** prueba en la tablet
 - En la tablet real, con la app como *device owner*, `startLockTask()` entraba y el sistema salía al instante (`LOCK_TASK_ENTERING` seguido de `LOCK_TASK_EXITING`) siempre que la tarea era la de la pantalla de inicio. Abierta con un intent explícito sí se mantenía. En el emulador no pasa.
 - **Criterios:** en la tablet queda `LOCKED` al elegirla como HOME, tras «Bloquear» y tras reiniciar · Atrás, Inicio y Recientes no salen · sin regresión en el emulador.
 - *Asignada:* claude · 2026-12-14 · *Notas:* La HOME es ahora `HomeActivity`, un trampolín invisible (`Theme.NoDisplay`, `taskAffinity=""`) que abre `MainActivity` en una tarea normal, y esa es la que se bloquea. `MainActivity` deja de tener la categoría HOME y bloquea también al ganar el foco, porque tras arrancar se reanuda detrás de la pantalla de bloqueo del sistema. `Kiosk` solo llama a `setLockTaskPackages` si hace falta (`isLockTaskPermitted`) y registra en el log el estado antes y después. Al actualizar desde una versión anterior hay que volver a elegir la pantalla de inicio. Probado en la tablet: HOME, teclas, Desactivar/Inicio/Bloquear y reinicio. También comprobado en la tablet: T-020 (pista a −4,4 dB con el altavoz al 15/15) y reproducción 720p con reanudación.
 
-#### [ ] T-065 · Impedir salir del quiosco desde la pantalla de bloqueo del sistema
+#### [ ] T-067 · Impedir salir del quiosco desde la pantalla de bloqueo del sistema
 - **Prioridad:** P1 · **Depende de:** T-040 · **Archivos:** `admin/Kiosk.kt` · **Origen:** prueba en la tablet
 - En la bq, la pantalla de bloqueo del sistema (que aparece al encender, al reiniciar y al desactivar el bloqueo) ofrece «Añadir invitado» y «Añadir usuario». Un usuario nuevo no tiene la app ni el bloqueo, así que es una vía de escape. Como *device owner*: `addUserRestriction(DISALLOW_ADD_USER)` y valorar `setKeyguardDisabled(true)` (API 23), coordinándolo con T-060.
 - **Criterios:** en la pantalla de bloqueo no se puede añadir usuario ni invitado · al quitar el *device owner* (T-061) se retira la restricción.
@@ -343,7 +343,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
-| 2026-12-14 | T-064, T-065 | claude | Prueba en la tablet: T-064 hecha (trampolín HOME para que el bloqueo se mantenga en la bq); creada T-065 (añadir invitado desde la pantalla de bloqueo). |
+| 2026-12-14 | T-066, T-067 | claude | Prueba en la tablet: T-066 hecha (trampolín HOME para que el bloqueo se mantenga en la bq; el commit se publicó como «T-064» por un ID duplicado); creada T-067 (añadir invitado desde la pantalla de bloqueo). |
 | 2026-12-14 | T-019 | claude | Hecha: listas y canales se expanden en un trabajo por vídeo, con límite y sin duplicados. |
 | 2026-12-14 | T-064 | claude | Hecha: no se duplican vídeos ya en la cola o en el catálogo; aviso en el panel. |
 | 2026-12-14 | T-057 | claude | Hecha: no se descarga si el servidor tiene menos de MIN_FREE_GB libres. |
