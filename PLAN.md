@@ -220,11 +220,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** como *device owner*, no se puede salir de la app con Atrás + Recientes · Netflix se abre sin quitar el bloqueo · sin *device owner* la app no falla.
 - *Asignada:* claude · 2026-12-13 · *Notas:* Nuevos `admin/AdminReceiver.kt`, `admin/Kiosk.kt` y `res/xml/device_admin.xml`; receptor declarado en el manifiesto. Como *device owner*, `Kiosk.lock()` autoriza la app y Netflix con `setLockTaskPackages` y entra en lock task sin diálogo; Netflix se abre sin soltar el bloqueo. Sin *device owner*, comportamiento anterior. Probado en emulador API 23: estado `LOCKED` sin diálogo; Atrás, Inicio y Recientes no salen de la app ni de un Netflix ficticio; al volver de Netflix sigue bloqueado; sin *device owner* no falla. Creada T-060.
 
-#### [ ] T-041 · «Desactivar bloqueo» que funcione
+#### [~] T-041 · «Desactivar bloqueo» que funcione
 - **Prioridad:** P1 · **Depende de:** T-040 · **Archivos:** `MainActivity.kt`, `ParentActivity.kt`
 - Hoy `onResume` vuelve a bloquear al cerrar el menú. Guardar un estado «desbloqueado» (con caducidad, p. ej. 15 min o hasta reiniciar) que `onResume` respete, y una opción para volver a bloquear.
 - **Criterios:** tras desactivar, se puede salir a Ajustes · al caducar o al pulsar «Bloquear», el bloqueo vuelve.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
 #### [ ] T-042 · PIN de padres configurable
 - **Prioridad:** P1 · **Depende de:** T-003 · **Archivos:** `ParentActivity.kt`, nuevo `data/ParentPrefs.kt`
