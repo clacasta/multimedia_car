@@ -52,11 +52,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 
 ### Fase 0 — Repositorio y herramientas
 
-#### [~] T-001 · Eliminar la carpeta duplicada `multimedia_car/`
+#### [x] T-001 · Eliminar la carpeta duplicada `multimedia_car/`
 - **Prioridad:** P0 · **Depende de:** — · **Archivos:** `multimedia_car/` (sin seguimiento en git)
 - La carpeta es una copia idéntica del repositorio que quedó fuera de git.
 - **Criterios:** `diff -rq --exclude=.git multimedia_car .` no muestra diferencias antes de borrar · la carpeta ya no existe · `git status` está limpio respecto a ella.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* La carpeta era un clon git propio, limpio, parado en `8ee3a50` (sin ramas, stashes ni cambios propios). `diff -rq` contra un `git archive 8ee3a50` no mostró diferencias; contra el `main` actual solo aparecían los cambios posteriores del repositorio, nada exclusivo de la copia. Borrada; `git status` queda limpio.
 
 #### [x] T-002 · Añadir el Gradle wrapper
 - **Prioridad:** P0 · **Depende de:** — · **Archivos:** `android/gradlew`, `android/gradlew.bat`, `android/gradle/wrapper/*`
@@ -330,6 +330,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-001 | claude | Hecha: borrada la copia duplicada `multimedia_car/` (clon limpio en `8ee3a50`, nada exclusivo). |
 | 2026-12-14 | T-015 | claude | Hecha: cola de trabajos en SQLite que sobrevive a reinicios, con historial acotado. Creada T-064. |
 | 2026-12-14 | T-044 | claude | Hecha: guía de instalación en la tablet, pasos 4–6 probados en emulador. Creadas T-062 y T-063. |
 | 2026-12-14 | T-061 | claude | Hecha: quitar *device owner* desde el menú, probado en emulador. |
