@@ -120,11 +120,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** no hay avisos de deprecación al arrancar · el panel carga arrancando `uvicorn` desde cualquier directorio.
 - *Asignada:* — · *Notas:* —
 
-#### [ ] T-017 · yt-dlp al día y con entorno JavaScript
+#### [~] T-017 · yt-dlp al día y con entorno JavaScript
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/Dockerfile`, `server/README.md`
 - Las versiones recientes de yt-dlp necesitan un entorno JavaScript (Deno) para YouTube. Instalarlo en la imagen y documentar cómo actualizar yt-dlp (reconstruir la imagen o actualizar al arrancar).
 - **Criterios:** un vídeo normal de YouTube se descarga desde el contenedor sin avisos de «JS runtime» · el README explica el procedimiento de actualización.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
 #### [H] T-018 · Decidir si `/media` y `/thumbs` piden token
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py`
