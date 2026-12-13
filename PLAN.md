@@ -149,11 +149,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** dos `save()` seguidos en el mismo segundo producen versiones distintas y crecientes · test que lo cubra (si T-010 está hecha).
 - *Asignada:* claude · 2026-12-14 · *Notas:* `catalog.save` usa `max(versión_anterior + 1, int(time.time()))`: crece aunque haya dos guardados en el mismo segundo o el reloj retroceda. 2 tests nuevos (48). La app aún no lee `version` (aplica el catálogo entero en cada sincronización), así que el cambio no le afecta.
 
-#### [ ] T-057 · Comprobar espacio libre en el servidor
+#### [~] T-057 · Comprobar espacio libre en el servidor
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`, `config.py`, `server/.env.example` · **Origen:** análisis del servidor
 - Antes de descargar, comprobar con `shutil.disk_usage(DATA_DIR)` que queda un mínimo configurable (`MIN_FREE_GB`, p. ej. 5). Si no, el trabajo termina en error sin descargar.
 - **Criterios:** con menos espacio del mínimo el trabajo acaba en «error: sin espacio…» y no se escribe nada en `data/` · `MIN_FREE_GB` documentada.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [x] T-058 · Endurecer la comprobación del token
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py` · **Origen:** análisis del servidor
