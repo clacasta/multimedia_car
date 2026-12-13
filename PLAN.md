@@ -64,11 +64,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** `./gradlew assembleDebug` compila desde `android/` · el JAR del wrapper está versionado.
 - *Asignada:* claude · 2026-12-13 · *Notas:* Wrapper de Gradle 8.11.1 (mínimo 8.9 para AGP 8.7.3) con `distributionSha256Sum` fijado. `.gitattributes` fuerza LF en `gradlew` y CRLF en `.bat`. README de Android con requisitos (JDK 17, SDK 35, `ANDROID_HOME`) y comandos de terminal.
 
-#### [ ] T-003 · Sacar los secretos del `build.gradle.kts`
+#### [~] T-003 · Sacar los secretos del `build.gradle.kts`
 - **Prioridad:** P1 · **Depende de:** T-002 · **Archivos:** `android/app/build.gradle.kts`, `android/README.md`
 - `SERVER_URL`, `API_TOKEN`, `HOME_WIFI_SSID` y `PARENT_PIN` deben leerse de `android/local.properties` (ya ignorado), con valores por defecto inocuos.
 - **Criterios:** no quedan valores reales en archivos versionados · el README de Android explica qué claves poner en `local.properties` · compila sin `local.properties`.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
 #### [ ] T-004 · Integración continua básica
 - **Prioridad:** P2 · **Depende de:** T-002, T-010 · **Archivos:** `.github/workflows/ci.yml`
