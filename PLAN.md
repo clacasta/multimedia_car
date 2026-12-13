@@ -96,17 +96,17 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** un vídeo de origen a 60 fps sale a 30 fps (`ffprobe`) · uno de 25 fps se queda en 25 fps · `MAX_FPS` documentada en `.env.example`.
 - *Asignada:* claude · 2026-12-13 · *Notas:* `-fpsmax $MAX_FPS` en `_transcode` (no `fps=30`, que subiría los vídeos lentos duplicando fotogramas); `MAX_FPS` en `config.py` y `.env.example`. Verificado con ffmpeg 8.0: 60→30, 59,94→30, 50→30, 30→30, 29,97→29,97 y 25→25 fps. Mejora de cadencia en T-059.
 
-#### [ ] T-013 · Ruta del archivo descargado fiable
+#### [~] T-013 · Ruta del archivo descargado fiable
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`
 - Usar `info["requested_downloads"][0]["filepath"]` en lugar de `prepare_filename` y quitar `writethumbnail`, que descarga una miniatura que no se usa.
 - **Criterios:** el flujo descarga → conversión funciona con un vídeo de formatos separados (vídeo + audio fusionados) · en `data/tmp` no queda nada tras el trabajo.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
-#### [ ] T-014 · Mensajes de error útiles
+#### [~] T-014 · Mensajes de error útiles
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`
 - Cuando ffmpeg falla, guardar en el trabajo las últimas líneas de su stderr y escribir el error en el log del contenedor.
 - **Criterios:** un archivo de entrada corrupto muestra en `/api/jobs` un error que menciona la causa de ffmpeg · el error aparece en `docker compose logs`.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
 #### [ ] T-015 · Persistir la cola de trabajos
 - **Prioridad:** P2 · **Depende de:** T-010 · **Archivos:** `server/mediaserver/app/worker.py`, `config.py`
