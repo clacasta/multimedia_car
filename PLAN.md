@@ -84,11 +84,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** `pytest` pasa desde `server/mediaserver` · no hace falta red ni ffmpeg para ejecutarlos · `DATA_DIR` apunta a un directorio temporal.
 - *Asignada:* — · *Notas:* —
 
-#### [ ] T-011 · Miniatura robusta para vídeos cortos
+#### [~] T-011 · Miniatura robusta para vídeos cortos
 - **Prioridad:** P0 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`
 - Con `-ss 5` un vídeo de menos de 5 s no genera miniatura y la tablet recibe un 404. Calcular el instante como `min(5, duración/2)` o reintentar con `-ss 0`.
 - **Criterios:** un vídeo de 2 s genera `thumbs/<id>.jpg` · si aun así falla, el trabajo termina en error y **no** entra en el catálogo · test que lo cubra (si T-010 está hecha).
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-13 · *Notas:* —
 
 #### [ ] T-012 · Limitar la salida a 30 fps
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py`, `server/.env.example`
