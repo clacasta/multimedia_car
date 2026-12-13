@@ -131,11 +131,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - Hoy cualquiera en la red local puede descargar los vídeos. Ver *Decisiones pendientes* D-1. Cuando haya decisión, pasa a `[ ]`.
 - *Asignada:* orquestador · 2026-12-14 · *Notas:* Descartada: D-1 decide que `/media` y `/thumbs` siguen **sin token** (se pueden abrir desde el navegador en la red de casa). No hay cambio de código; la API (`/api/*`) sigue protegida.
 
-#### [ ] T-019 · Listas de reproducción
+#### [~] T-019 · Listas de reproducción
 - **Prioridad:** P2 · **Depende de:** T-015 · **Archivos:** `server/mediaserver/app/worker.py`, `main.py`, `config.py`, `panel/index.html`, `server/.env.example`, `README.md`
 - D-2 decide que **se admiten listas**. Una URL de lista (`/playlist?list=…`, canal, etc.) se expande con yt-dlp (`extract_flat`) y cada vídeo se encola como un trabajo propio con la misma categoría, de modo que cada vídeo es un elemento independiente del catálogo. Una URL de vídeo con `&list=` descarga solo ese vídeo (comportamiento actual). Límite configurable `MAX_PLAYLIST_ITEMS` (p. ej. 50). Si T-064 está hecha, los vídeos ya presentes no se duplican.
 - **Criterios:** una lista de N vídeos (N ≤ límite) crea N trabajos y N elementos en el catálogo · una lista más larga solo encola los primeros `MAX_PLAYLIST_ITEMS` y la respuesta/panel lo indica · un vídeo privado o borrado de la lista acaba en error sin afectar a los demás · `MAX_PLAYLIST_ITEMS` documentada en `.env.example` · tests con yt-dlp simulado.
-- *Asignada:* — · *Notas:* Desbloqueada por D-2 (2026-12-14).
+- *Asignada:* claude · 2026-12-14 · *Notas:* Desbloqueada por D-2 (2026-12-14).
 
 #### [x] T-055 · Salida dentro del nivel H.264 3.1 en vídeos panorámicos
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `server/mediaserver/app/worker.py` · **Origen:** análisis del servidor
