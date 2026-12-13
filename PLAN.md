@@ -167,11 +167,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** 50 fps sale a 25 · 59,94 sale a 29,97 · 60 sale a 30 · 25 se queda en 25.
 - *Asignada:* — · *Notas:* —
 
-#### [~] T-064 · Evitar vídeos duplicados
+#### [x] T-064 · Evitar vídeos duplicados
 - **Prioridad:** P3 · **Depende de:** T-015 · **Archivos:** `server/mediaserver/app/worker.py`, `main.py`, `panel/index.html` · **Origen:** T-015
 - Pedir dos veces la misma URL descarga y añade el vídeo dos veces al catálogo (ocupa doble en la microSD). Detectar duplicados por el `id` del extractor de yt-dlp (`extractor_key` + `id`), no por la URL, que varía (`youtu.be`, `&t=`, listas…).
 - **Criterios:** pedir un vídeo que ya está en el catálogo o en la cola no crea otro trabajo; la API responde con el trabajo o elemento existente · el panel lo indica · test que lo cubra.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* Clave estable `extractor:id` de yt-dlp (`source_key`). `POST /api/requests` llama a `worker.request()`: resuelve la URL con `extract_info(process=False)` (sin descargar, ~3 s) y, si el vídeo ya está pendiente o en el catálogo, responde `{"job"|"item": id, "duplicate": "cola"|"catalogo"}` sin crear trabajo; si no, `{"job": id, "duplicate": null}`. La clave se guarda en `jobs.source` (con migración de bases antiguas) y en el campo `source` del catálogo (la app lo ignora). Si yt-dlp no identifica la URL, se encola igual. Panel: aviso «ya está en la cola / en el catálogo». En redirecciones (`watch?v=…&list=…`) manda `ie_key`, no `extractor_key` (`YoutubeTab`): fallo visto en la prueba real y cubierto por test. 10 tests nuevos (66). Verificado en el minipc: `watch?v=`, `youtu.be/…?t=10`, `&list=` y `/shorts/` del mismo vídeo → un solo trabajo y un solo elemento.
 
 ### Fase 2 — Reproductor (app)
 
@@ -331,6 +331,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-064 | claude | Hecha: no se duplican vídeos ya en la cola o en el catálogo; aviso en el panel. |
 | 2026-12-14 | T-057 | claude | Hecha: no se descarga si el servidor tiene menos de MIN_FREE_GB libres. |
 | 2026-12-14 | T-058 | claude | Hecha: token comparado en tiempo constante y aviso si está vacío. |
 | 2026-12-14 | T-016 | claude | Hecha: lifespan y ruta absoluta del panel; sin avisos al arrancar. |

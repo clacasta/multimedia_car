@@ -48,7 +48,9 @@ def get_catalog() -> dict:
 
 @app.post("/api/requests", dependencies=[Depends(check_token)])
 def new_request(req: NewRequest) -> dict:
-    return {"job": worker.enqueue(req.url, req.category)}
+    """Devuelve {"job": id, "duplicate": None} si encola, o el trabajo/elemento
+    existente con "duplicate": "cola" | "catalogo" si el vídeo ya estaba."""
+    return worker.request(req.url, req.category)
 
 
 @app.get("/api/jobs", dependencies=[Depends(check_token)])

@@ -60,6 +60,7 @@ def test_proceso_completo(descarga_falsa, ffmpeg_falso):
         "id": job_id, "title": "Título", "category": "Dibujos", "duration": 12,
         "video": f"/media/{job_id}.mp4", "thumb": f"/thumbs/{job_id}.jpg",
         "size": len(b"mp4 convertido"),
+        "source": None,
     }
     assert (config.MEDIA_DIR / f"{job_id}.mp4").exists()
     assert (config.THUMBS_DIR / f"{job_id}.jpg").exists()

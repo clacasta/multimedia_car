@@ -29,6 +29,8 @@
   <button>Añadir</button>
 </form>
 
+<p id="aviso" class="muted" role="status"></p>
+
 <h2>Trabajos</h2>
 <ul id="jobs"></ul>
 
@@ -72,10 +74,14 @@ async function refresh() {
 document.getElementById('add').addEventListener('submit', async e => {
   e.preventDefault();
   sessionStorage.setItem('token', tokenInput.value);
-  await fetch('/api/requests', {
+  const r = await fetch('/api/requests', {
     method: 'POST', headers: headers(),
     body: JSON.stringify({ url: document.getElementById('url').value, category: document.getElementById('category').value }),
   });
+  const res = r.ok ? await r.json() : null;
+  const avisos = { cola: 'Ese vídeo ya está en la cola.', catalogo: 'Ese vídeo ya está en el catálogo.' };
+  document.getElementById('aviso').textContent =
+    !r.ok ? `Error ${r.status}` : (avisos[res.duplicate] || '');
   document.getElementById('url').value = '';
   refresh();
 });

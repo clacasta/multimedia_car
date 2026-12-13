@@ -49,8 +49,12 @@ def _db() -> sqlite3.Connection:
     conn.execute(
         "CREATE TABLE IF NOT EXISTS jobs ("
         " id TEXT PRIMARY KEY, url TEXT NOT NULL, category TEXT NOT NULL,"
-        " status TEXT NOT NULL, created REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0)"
+        " status TEXT NOT NULL, created REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,"
+        " source TEXT)"
     )
+    # Bases creadas antes de T-064 no tienen la columna `source`
+    if "source" not in {row[1] for row in conn.execute("PRAGMA table_info(jobs)")}:
+        conn.execute("ALTER TABLE jobs ADD COLUMN source TEXT")
     return conn
 
 
@@ -60,11 +64,11 @@ def _sql(query: str, params: tuple = ()) -> list[tuple]:
         return conn.execute(query, params).fetchall()
 
 
-def _save(job: dict) -> None:
+def _save(job: dict, source: str | None = None) -> None:
     _sql(
-        "INSERT INTO jobs (id, url, category, status, created) VALUES (?, ?, ?, ?, ?)"
+        "INSERT INTO jobs (id, url, category, status, created, source) VALUES (?, ?, ?, ?, ?, ?)"
         " ON CONFLICT(id) DO UPDATE SET status = excluded.status",
-        (job["id"], job["url"], job["category"], job["status"], time.time()),
+        (job["id"], job["url"], job["category"], job["status"], time.time(), source),
     )
 
 
@@ -110,10 +114,67 @@ def _restore() -> None:
     log.info("Cola restaurada: %d pendientes, %d en el historial", requeued, len(jobs))
 
 
-def enqueue(url: str, category: str) -> str:
+def source_key(info: dict) -> str | None:
+    """Clave estable de un vídeo: extractor + id de yt-dlp (p. ej. «Youtube:jNQXAC9IVRw»).
+
+    No depende de la URL, que varía (youtu.be, &t=, &list=, shorts…)."""
+    # En una redirección (`_type: url`, p. ej. watch?v=…&list=… con noplaylist),
+    # extractor_key es quien la generó (YoutubeTab) e ie_key el del vídeo (Youtube).
+    if info.get("_type") in ("url", "url_transparent"):
+        ie = info.get("ie_key") or info.get("extractor_key")
+    else:
+        ie = info.get("extractor_key") or info.get("ie_key")
+    vid = info.get("id")
+    return f"{ie}:{vid}" if ie and vid else None
+
+
+def resolve(url: str) -> str | None:
+    """Clave del vídeo de `url` sin descargarlo. None si yt-dlp no puede resolverla
+    (privado, red caída…): el trabajo se encola igual y el error saldrá al procesarlo."""
+    opts = {"noplaylist": True, "quiet": True, "no_warnings": True, "skip_download": True}
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False, process=False)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("No se pudo identificar %s antes de encolar: %s", url, exc)
+        return None
+    return source_key(info or {})
+
+
+def find_duplicate(source: str | None) -> dict | None:
+    """Trabajo pendiente o elemento del catálogo que ya corresponde a `source`."""
+    if not source:
+        return None
+    marks = ",".join("?" * len(PENDING))
+    row = _sql(f"SELECT id FROM jobs WHERE source = ? AND status IN ({marks})"
+               " ORDER BY created LIMIT 1", (source, *PENDING))
+    if row and row[0][0] in jobs:
+        return {"job": row[0][0], "duplicate": "cola"}
+    for item in catalog.load()["items"]:
+        if item.get("source") == source:
+            return {"item": item["id"], "duplicate": "catalogo"}
+    return None
+
+
+_enqueue_lock = threading.Lock()
+
+
+def request(url: str, category: str) -> dict:
+    """Atiende una petición: si el vídeo ya está en la cola o en el catálogo, no
+    crea otro trabajo y devuelve el existente."""
+    source = resolve(url)
+    with _enqueue_lock:  # dos peticiones iguales a la vez no deben colarse las dos
+        dup = find_duplicate(source)
+        if dup:
+            log.info("Petición duplicada (%s): %s", source, url)
+            return dup
+        return {"job": enqueue(url, category, source), "duplicate": None}
+
+
+def enqueue(url: str, category: str, source: str | None = None) -> str:
     job_id = uuid.uuid4().hex[:12]
     job = {"id": job_id, "url": url, "category": category, "status": "en cola"}
-    _save(job)
+    _save(job, source)
     jobs[job_id] = job
     _queue.put(job_id)
     return job_id
@@ -220,6 +281,9 @@ def _process(job_id: str) -> None:
         _check_space()
         _set_status(job, "descargando")
         info, raw = _download(job)
+        # Si no se pudo identificar al encolar, se anota ahora (detección de duplicados)
+        if source_key(info):
+            _sql("UPDATE jobs SET source = ? WHERE id = ?", (source_key(info), job_id))
         _set_status(job, "convirtiendo")
         # Todo se genera en tmp/ y solo se publica si vídeo y miniatura están bien:
         # así un fallo no deja archivos huérfanos ni entradas sin miniatura.
@@ -241,6 +305,8 @@ def _process(job_id: str) -> None:
                 "video": f"/media/{video.name}",
                 "thumb": f"/thumbs/{thumb.name}",
                 "size": video.stat().st_size,
+                # Para detectar duplicados (T-064); la app ignora este campo
+                "source": source_key(info),
             })
         except Exception:
             video.unlink(missing_ok=True)
