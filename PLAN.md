@@ -330,11 +330,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** un cuerpo válido devuelve 200 y se persiste tras reiniciar · uno inválido devuelve 422 · sin token correcto 401 · el panel muestra los datos y el aviso «no cabe» · tests con `TestClient`.
 - *Asignada:* claude · 2026-12-14 · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-068. Hecha: `POST /api/device` (con `X-Token`) valida el cuerpo con el modelo `DeviceReport` (contrato exacto de la tarea: bytes ≥ 0, `last_sync` ISO-8601, `result` entre los 4 valores) y lo guarda de forma atómica en `DATA_DIR/device.json` (`DEVICE_FILE` en `config.py`); `GET /api/device` lo devuelve o `null`. El panel muestra «Tablet: X GB libres de Y · N vídeos · última sincronización <fecha> (<resultado>)» y, en rojo, «No cabe: faltan por sincronizar N vídeos (X GB)…» cuando los elementos del catálogo que la tablet no tiene suman más que `free_bytes`. Contrato documentado en `server/README.md`. 24 tests nuevos (111). Verificado: función del panel en V8 (4 casos), panel real en el navegador de Orca con y sin aviso, y persistencia reiniciando `uvicorn`.
 
-#### [ ] T-068 · La tablet informa al servidor (parte app)
+#### [~] T-068 · La tablet informa al servidor (parte app)
 - **Prioridad:** P3 · **Depende de:** T-033, T-052 · **Archivos:** `android/.../sync/SyncWorker.kt` · **Origen:** T-052
 - Al terminar cada sincronización (también si es parcial o con error, siempre que haya conexión con el servidor), enviar `POST /api/device` con el contrato definido en T-052, usando el espacio libre y el resultado que ya calcula T-033. Un fallo al enviar el informe no cambia el resultado de la sincronización.
 - **Criterios:** tras sincronizar, `GET /api/device` en el servidor devuelve los datos de la tablet · el panel los muestra · si el servidor no tiene el endpoint (404), la sincronización sigue siendo correcta · test JVM del cuerpo JSON.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [x] T-053 · Estadísticas de uso (parte servidor y panel)
 - **Prioridad:** P3 · **Depende de:** T-052 · **Archivos:** `server/mediaserver/app/main.py`, almacenamiento en `DATA_DIR`, `panel/index.html`, tests
