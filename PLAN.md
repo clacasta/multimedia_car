@@ -193,11 +193,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** en API 23 no se ve la barra de navegación salvo al deslizar desde el borde · vuelve a ocultarse sola.
 - *Asignada:* claude · 2026-12-14 · *Notas:* Nuevo `ui/Immersive.kt` (`Activity.enterImmersive()`): `WindowInsetsControllerCompat` oculta las barras de sistema con `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` y `setDecorFitsSystemWindows(false)` para que el contenido no salte. En API 23 equivale a `IMMERSIVE_STICKY`. Se llama en `onResume` y al recuperar el foco en `MainActivity` y `PlayerActivity`. Sin librerías nuevas (core-ktx ya estaba). Android muestra una vez el aviso «Viewing full screen»: la guía (paso 6) lo evita con `adb shell settings put secure immersive_mode_confirmations confirmed`, comprobado en el emulador con y sin el ajuste. Probado en emulador API 23, en el launcher y en el reproductor: `mLastSystemUiFlags=0x9706` (barras ocultas, *sticky*); al deslizar desde abajo aparecen semitransparentes y a los pocos segundos se ocultan solas; sigue `LOCKED`. Falta probarlo en la tablet.
 
-#### [ ] T-071 · Un vídeo terminado no se puede volver a ver
+#### [~] T-071 · Un vídeo terminado no se puede volver a ver
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `player/PlayerActivity.kt` · **Origen:** T-043
 - Al acabar un vídeo, `onPlaybackStateChanged(STATE_ENDED)` borra la posición guardada y cierra el reproductor, pero después `onStop` vuelve a guardar la posición actual, que es el final (visto en el emulador: `v01=120009` en `resume.xml`). La próxima vez el vídeo empieza en el final y se cierra al instante, así que no se puede volver a ver.
 - **Criterios:** tras ver un vídeo entero, al tocarlo otra vez empieza desde el principio · un vídeo a medias sigue reanudándose donde iba.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 ### Fase 3 — Sincronización
 
