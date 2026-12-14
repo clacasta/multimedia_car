@@ -181,11 +181,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** con el volumen del sistema al máximo, el sonido sale atenuado · se elimina o justifica `limitVolume()`.
 - *Asignada:* claude · 2026-12-13 · *Notas:* `player.volume = 0.6f` en `PlayerActivity.kt`: ExoPlayer aplica la ganancia al AudioTrack, así que el tope se mantiene aunque se suba el volumen del sistema. Eliminado `limitVolume()` (bajaba el volumen del sistema solo al abrir y se sumaba al tope). Compila; falta comprobarlo de oído en la tablet.
 
-#### [ ] T-021 · Miniaturas sin tirones
+#### [~] T-021 · Miniaturas sin tirones
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `android/.../MainActivity.kt`
 - Decodificar las miniaturas fuera del hilo principal, con una caché `LruCache`, y no recrear el adaptador en cada `onResume` (actualizar la lista).
 - **Criterios:** no hay lectura de disco en el hilo principal (StrictMode no protesta) · el desplazamiento es fluido con 50 vídeos · no se añaden librerías con `minSdk > 23`.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [ ] T-022 · Pantalla completa inmersiva
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `MainActivity.kt`, `PlayerActivity.kt`
