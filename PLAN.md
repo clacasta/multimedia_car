@@ -300,7 +300,7 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** al tocar una categoría solo se ven sus vídeos · con una sola categoría no se muestra el selector.
 - *Asignada:* — · *Notas:* —
 
-#### [ ] T-051 · Perfiles por niño (parte servidor y panel)
+#### [~] T-051 · Perfiles por niño (parte servidor y panel)
 - **Prioridad:** P3 · **Depende de:** T-015 · **Archivos:** `server/mediaserver/app/catalog.py`, `main.py`, `panel/index.html`, tests
 - Gestión de perfiles en el servidor y el panel. Contrato del catálogo (lo usará T-069, no cambiarlo sin actualizar ambas tareas):
   - Nivel superior: `"profiles": [{"id": str, "name": str, "photo": "/profiles/<id>.jpg" | null}]`.
@@ -308,7 +308,7 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - API protegida con `X-Token`: crear, renombrar y borrar perfiles; subir foto (se reduce a un JPG cuadrado pequeño, servida sin token en `/profiles/`, como `/thumbs` según D-1); asignar perfiles a un elemento. `POST /api/requests` admite `profiles` opcional (también para listas de T-019). Borrar un perfil lo quita de todos los elementos.
 - El panel permite gestionar perfiles, elegirlos al añadir un enlace y cambiarlos en cada vídeo del catálogo.
 - **Criterios:** todo cambio sube la versión del catálogo · un catálogo antiguo sin `profiles` se carga sin error · borrar un perfil no deja ids huérfanos · tests con `TestClient`.
-- *Asignada:* — · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-069.
+- *Asignada:* claude · 2026-12-14 · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-069.
 
 #### [ ] T-069 · Perfiles por niño (parte app)
 - **Prioridad:** P3 · **Depende de:** T-050, T-051 · **Archivos:** app (`MainActivity.kt`, `data/Catalog.kt`, `data/ResumeStore.kt`, `SyncWorker.kt`, layouts) · **Origen:** T-051
