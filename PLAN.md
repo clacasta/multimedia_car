@@ -239,11 +239,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** el PIN nuevo funciona tras reiniciar · el PIN en claro no aparece en las preferencias · el bloqueo por intentos funciona.
 - *Asignada:* claude · 2026-12-13 · *Notas:* Nuevo `data/ParentPrefs.kt`: PIN como hash PBKDF2-HMAC-SHA1 (10 000 iteraciones; SHA-256 exige API 26) con sal aleatoria, comparado en tiempo constante. `PARENT_PIN` de compilación solo vale hasta el primer cambio. Tras 5 fallos, espera de 1 min (acotada si el reloj se atrasa). Menú: «Cambiar PIN» (4–8 cifras, con confirmación) y contenido oculto hasta acertar el PIN. 9 tests JVM. Probado en emulador: PIN nuevo válido tras reiniciar y viejo rechazado; `parent.xml` solo guarda hash y sal; bloqueo de 1 min tras 5 fallos.
 
-#### [ ] T-043 · Temporizador de uso
+#### [~] T-043 · Temporizador de uso
 - **Prioridad:** P2 · **Depende de:** T-042 · **Archivos:** `ParentActivity.kt`, `PlayerActivity.kt`, `MainActivity.kt`
 - Desde el menú de padres, fijar un tiempo de uso (p. ej. 30/60/90 min). Al agotarse, el reproductor termina el vídeo actual o se pausa y el launcher muestra una pantalla de «se acabó» que solo se quita con el PIN.
 - **Criterios:** el tiempo cuenta solo con la pantalla encendida · sobrevive a cerrar y abrir la app · se quita con PIN.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [x] T-044 · Guía de instalación en la tablet
 - **Prioridad:** P1 · **Depende de:** T-040 · **Archivos:** `android/README.md`
