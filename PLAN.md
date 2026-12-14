@@ -330,14 +330,14 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** tras sincronizar, `GET /api/device` en el servidor devuelve los datos de la tablet · el panel los muestra · si el servidor no tiene el endpoint (404), la sincronización sigue siendo correcta · test JVM del cuerpo JSON.
 - *Asignada:* — · *Notas:* —
 
-#### [ ] T-053 · Estadísticas de uso (parte servidor y panel)
+#### [~] T-053 · Estadísticas de uso (parte servidor y panel)
 - **Prioridad:** P3 · **Depende de:** T-052 · **Archivos:** `server/mediaserver/app/main.py`, almacenamiento en `DATA_DIR`, `panel/index.html`, tests
 - Endpoint `POST /api/stats` (con `X-Token`) que recibe sesiones de visionado y las guarda (SQLite, como la cola de T-015). Contrato del cuerpo (lo usará T-070, no cambiarlo sin actualizar ambas tareas):
   `{"sessions": [{"id": "uuid generado en la tablet", "item_id": str, "profile_id": str | null, "started_at": "ISO-8601", "seconds": int}]}`
   Es idempotente: una sesión con un `id` ya guardado se ignora. Responde `{"accepted": [ids guardados o ya existentes]}`, para que la tablet borre solo esos.
 - `GET /api/stats?week=AAAA-Www` devuelve el resumen semanal (por defecto la semana actual): minutos totales, minutos por día, por vídeo y por perfil. El panel lo muestra, con navegación a semanas anteriores. Los vídeos ya borrados del catálogo aparecen con su id.
 - **Criterios:** enviar dos veces el mismo lote no duplica nada · el resumen agrupa bien en los cambios de semana y de día (zona horaria `TZ` del contenedor) · sesiones de perfiles inexistentes no fallan · tests con `TestClient`.
-- *Asignada:* — · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-070.
+- *Asignada:* claude · 2026-12-14 · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-070.
 
 #### [ ] T-070 · Estadísticas de uso (parte app)
 - **Prioridad:** P3 · **Depende de:** T-053, T-068 · **Archivos:** `player/PlayerActivity.kt`, nuevo registro local, `SyncWorker.kt` · **Origen:** T-053
