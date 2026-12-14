@@ -316,11 +316,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** todo cambio sube la versión del catálogo · un catálogo antiguo sin `profiles` se carga sin error · borrar un perfil no deja ids huérfanos · tests con `TestClient`.
 - *Asignada:* claude · 2026-12-14 · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-069. Hecha: CRUD en `/api/profiles`, foto en `PUT /api/profiles/{id}/photo` (ffmpeg la recorta a JPG 256×256 en `data/profiles/`), `PUT /api/items/{id}/profiles`, `profiles` en `POST /api/requests` (se guarda en la cola SQLite, columna nueva migrada, y lo heredan los vídeos de una lista). Ids desconocidos → 422 con `unknown`. Contrato documentado en `server/README.md`. Panel: sección Perfiles (crear, renombrar, foto, borrar), casillas al añadir y en cada vídeo. 140 tests; panel probado en navegador.
 
-#### [ ] T-069 · Perfiles por niño (parte app)
+#### [~] T-069 · Perfiles por niño (parte app)
 - **Prioridad:** P3 · **Depende de:** T-050, T-051 · **Archivos:** app (`MainActivity.kt`, `data/Catalog.kt`, `data/ResumeStore.kt`, `SyncWorker.kt`, layouts) · **Origen:** T-051
 - Con el contrato de T-051: sincronizar las fotos de perfil, mostrar al empezar un selector de perfil con fotos grandes (sin texto; solo si hay 2 o más perfiles) y filtrar el launcher por el perfil elegido. Cambiar de perfil desde el menú de padres.
 - **Criterios:** cada niño solo ve sus vídeos y los de «todos» · el progreso de reanudación es independiente por perfil · los catálogos antiguos sin `profiles` siguen funcionando · tests JVM del filtrado.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [x] T-052 · La tablet informa al servidor (parte servidor)
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py`, `config.py`, `panel/index.html`, tests
