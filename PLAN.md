@@ -306,13 +306,13 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** cada niño solo ve sus vídeos · el progreso de reanudación es independiente por perfil · los catálogos antiguos sin `profiles` siguen funcionando.
 - *Asignada:* — · *Notas:* —
 
-#### [ ] T-052 · La tablet informa al servidor (parte servidor)
+#### [~] T-052 · La tablet informa al servidor (parte servidor)
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py`, `config.py`, `panel/index.html`, tests
 - Endpoint `POST /api/device` (protegido con `X-Token`) que guarda el último informe de la tablet en `DATA_DIR/device.json`, y `GET /api/device` que lo devuelve (o `null` si no hay). Contrato del cuerpo JSON (lo usará T-068, no cambiarlo sin actualizar ambas tareas):
   `{"free_bytes": int, "total_bytes": int, "items": [ids presentes], "last_sync": "ISO-8601", "result": "completa|parcial|error|sin_wifi_casa", "app_version": str}`
 - El panel muestra «Tablet: X GB libres de Y · N vídeos · última sincronización <fecha> (<resultado>)» y avisa si los elementos del catálogo que la tablet aún no tiene ocupan más que `free_bytes`.
 - **Criterios:** un cuerpo válido devuelve 200 y se persiste tras reiniciar · uno inválido devuelve 422 · sin token correcto 401 · el panel muestra los datos y el aviso «no cabe» · tests con `TestClient`.
-- *Asignada:* — · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-068.
+- *Asignada:* claude · 2026-12-14 · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-068.
 
 #### [ ] T-068 · La tablet informa al servidor (parte app)
 - **Prioridad:** P3 · **Depende de:** T-033, T-052 · **Archivos:** `android/.../sync/SyncWorker.kt` · **Origen:** T-052
