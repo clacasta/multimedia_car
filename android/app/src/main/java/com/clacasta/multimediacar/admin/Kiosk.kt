@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.os.UserManager
 import android.util.Log
 import com.clacasta.multimediacar.HomeActivity
 
@@ -88,6 +89,22 @@ object Kiosk {
         }.onFailure { Log.w(TAG, "No se pudo fijar la pantalla de inicio", it) }
     }
 
+    /**
+     * Como device owner, cierra las salidas de la pantalla de bloqueo del sistema: sin ella
+     * (`setKeyguardDisabled`, salvo que haya un PIN/patrón de pantalla configurado) y sin
+     * poder añadir usuarios ni invitados (`DISALLOW_ADD_USER`), que no tendrían el bloqueo.
+     */
+    fun restrictSystemEscapes(context: Context) {
+        if (!isDeviceOwner(context)) return
+        val dpm = dpm(context)
+        val admin = admin(context)
+        runCatching { dpm.addUserRestriction(admin, UserManager.DISALLOW_ADD_USER) }
+            .onFailure { Log.w(TAG, "No se pudo impedir añadir usuarios", it) }
+        runCatching { dpm.setKeyguardDisabled(admin, true) }
+            .onSuccess { if (!it) Log.w(TAG, "Pantalla de bloqueo segura: no se puede desactivar") }
+            .onFailure { Log.w(TAG, "No se pudo desactivar la pantalla de bloqueo", it) }
+    }
+
     /** Entra en lock task (sin diálogo si es device owner). Nunca lanza excepción. */
     fun lock(activity: Activity) {
         val allowed = allowLockTaskPackages(activity)
@@ -113,7 +130,9 @@ object Kiosk {
         UnlockState.relock(activity) // limpia la alarma de desbloqueo pendiente
         runCatching { activity.stopLockTask() }
         return runCatching {
-            // Deja que se pueda elegir otra pantalla de inicio
+            // Devuelve la tablet a la normalidad: pantalla de bloqueo, usuarios y HOME
+            runCatching { dpm(activity).setKeyguardDisabled(admin(activity), false) }
+            dpm(activity).clearUserRestriction(admin(activity), UserManager.DISALLOW_ADD_USER)
             dpm(activity).clearPackagePersistentPreferredActivities(admin(activity), activity.packageName)
             dpm(activity).clearDeviceOwnerApp(activity.packageName)
             // En API 23 la app sigue como administrador activo y eso también impide desinstalarla

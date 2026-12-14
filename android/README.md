@@ -97,6 +97,7 @@ Instala la versión de Netflix compatible con Android 6 (ver *Limitaciones conoc
 ### 8. Comprobar
 
 - Atrás, Inicio y Recientes no sacan de la app.
+- Al encender o despertar la tablet no sale la pantalla de bloqueo de Android, y no hay forma de añadir usuarios ni invitados. No configures PIN ni patrón de pantalla: con uno la pantalla de bloqueo no se puede desactivar.
 - El botón rojo abre Netflix y, al volver con Atrás, se sigue en la app.
 - Menú de padres (pulsación larga en la esquina superior derecha, PIN de `PARENT_PIN`): cambia el PIN con **Cambiar PIN**.
 - Con la tablet cargando y en la Wi-Fi de casa, **Sincronizar ahora** descarga los vídeos.
@@ -110,7 +111,7 @@ Instala la versión de Netflix compatible con Android 6 (ver *Limitaciones conoc
 
 En Android 6 no hay ningún comando de `adb` para quitarlo, y la app no se puede desinstalar mientras lo sea. Hazlo desde la propia app:
 
-1. Menú de padres ▸ **Quitar modo administrador** ▸ **Quitar**. El bloqueo pasa a ser el anclaje normal de Android.
+1. Menú de padres ▸ **Quitar modo administrador** ▸ **Quitar**. El bloqueo pasa a ser el anclaje normal de Android, y vuelven la pantalla de bloqueo y la opción de añadir usuarios.
 2. Si quieres desinstalarla: `adb uninstall com.clacasta.multimediacar`, o desde *Ajustes ▸ Aplicaciones*.
 3. Al pulsar Inicio, Android vuelve a preguntar qué pantalla de inicio usar.
 

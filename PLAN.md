@@ -286,11 +286,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** en la tablet queda `LOCKED` al elegirla como HOME, tras «Bloquear» y tras reiniciar · Atrás, Inicio y Recientes no salen · sin regresión en el emulador.
 - *Asignada:* claude · 2026-12-14 · *Notas:* La HOME es ahora `HomeActivity`, un trampolín invisible (`Theme.NoDisplay`, `taskAffinity=""`) que abre `MainActivity` en una tarea normal, y esa es la que se bloquea. `MainActivity` deja de tener la categoría HOME y bloquea también al ganar el foco, porque tras arrancar se reanuda detrás de la pantalla de bloqueo del sistema. `Kiosk` solo llama a `setLockTaskPackages` si hace falta (`isLockTaskPermitted`) y registra en el log el estado antes y después. Al actualizar desde una versión anterior hay que volver a elegir la pantalla de inicio. Probado en la tablet: HOME, teclas, Desactivar/Inicio/Bloquear y reinicio. También comprobado en la tablet: T-020 (pista a −4,4 dB con el altavoz al 15/15) y reproducción 720p con reanudación.
 
-#### [~] T-067 · Impedir salir del quiosco desde la pantalla de bloqueo del sistema
+#### [x] T-067 · Impedir salir del quiosco desde la pantalla de bloqueo del sistema
 - **Prioridad:** P1 · **Depende de:** T-040 · **Archivos:** `admin/Kiosk.kt` · **Origen:** prueba en la tablet
 - En la bq, la pantalla de bloqueo del sistema (que aparece al encender, al reiniciar y al desactivar el bloqueo) ofrece «Añadir invitado» y «Añadir usuario». Un usuario nuevo no tiene la app ni el bloqueo, así que es una vía de escape. Como *device owner*: `addUserRestriction(DISALLOW_ADD_USER)` y valorar `setKeyguardDisabled(true)` (API 23), coordinándolo con T-060.
 - **Criterios:** en la pantalla de bloqueo no se puede añadir usuario ni invitado · al quitar el *device owner* (T-061) se retira la restricción.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* `Kiosk.restrictSystemEscapes()`, llamada en `MainActivity.onCreate`: como *device owner*, `addUserRestriction(DISALLOW_ADD_USER)` y `setKeyguardDisabled(true)` (no surte efecto si hay PIN o patrón de pantalla, y entonces se registra un aviso). `removeDeviceOwner()` revierte las dos cosas. Guía: comprobación nueva y aviso de no poner PIN de pantalla. Probado en emulador API 23: `no_add_user` en la política del usuario, `pm create-user` falla, y tras reiniciar no sale la pantalla de bloqueo (`mShowingLockscreen=false`; sin el cambio, `true`) y la app queda `LOCKED`. No se ha probado suspender y despertar: el emulador sin ventana se cuelga al despertar también sin este cambio (prueba de control). Sin probar la reversión al quitar el *device owner* ni en la tablet.
 
 ### Fase 5 — Panel web y extras
 
@@ -370,6 +370,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-067 | claude | Hecha: sin usuarios nuevos ni pantalla de bloqueo del sistema, probado en emulador; falta la tablet. |
 | 2026-12-14 | T-053 | claude | Hecha (parte servidor y panel): POST/GET /api/stats idempotente, resumen semanal por día, vídeo y perfil en la zona TZ; sección Uso en el panel. |
 | 2026-12-14 | T-051 | claude | Hecha (parte servidor y panel): perfiles con foto, asignación por vídeo y al pedir enlaces; contrato en server/README.md. |
 | 2026-12-14 | T-051, T-053, T-069, T-070 | orquestador | Divididas T-051 y T-053 en parte servidor/panel (agente de Servidor) y parte app (T-069 y T-070, agente de Android), con contratos JSON comunes. |
