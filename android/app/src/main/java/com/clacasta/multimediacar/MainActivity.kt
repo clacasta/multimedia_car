@@ -1,38 +1,66 @@
 package com.clacasta.multimediacar
 
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.ViewGroup
-import android.widget.ImageView
+import android.os.StrictMode
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.clacasta.multimediacar.admin.Kiosk
 import com.clacasta.multimediacar.admin.UnlockState
 import com.clacasta.multimediacar.data.Catalog
-import com.clacasta.multimediacar.data.VideoItem
 import com.clacasta.multimediacar.databinding.ActivityMainBinding
+import com.clacasta.multimediacar.launcher.ThumbnailLoader
+import com.clacasta.multimediacar.launcher.VideoAdapter
 import com.clacasta.multimediacar.parent.ParentActivity
 import com.clacasta.multimediacar.player.PlayerActivity
 import com.clacasta.multimediacar.sync.SyncWorker
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 /** Pantalla de inicio para los niños: una cuadrícula de miniaturas grandes, sin texto. */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private lateinit var thumbnails: ThumbnailLoader
+    private lateinit var adapter: VideoAdapter
+    /** Lee el catálogo de la microSD fuera del hilo principal. */
+    private val io: ExecutorService = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (BuildConfig.DEBUG) {
+            // En depuración, avisa en el log de cualquier acceso a disco en el hilo principal
+            StrictMode.setThreadPolicy(
+                StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().penaltyLog().build()
+            )
+        }
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.grid.layoutManager = GridLayoutManager(this, 3)
-        Kiosk.grantOwnPermissions(this)
-        Kiosk.setPersistentHome(this)
-        Kiosk.restrictSystemEscapes(this)
-        SyncWorker.schedule(this)
+        val columns = 3
+        binding.grid.layoutManager = GridLayoutManager(this, columns)
+        binding.grid.setHasFixedSize(true)
+        thumbnails = ThumbnailLoader(
+            targetWidth = resources.displayMetrics.widthPixels / columns,
+            targetHeight = resources.getDimensionPixelSize(R.dimen.thumbnail_height),
+        )
+        adapter = VideoAdapter(thumbnails) { item ->
+            startActivity(
+                Intent(this, PlayerActivity::class.java)
+                    .putExtra(PlayerActivity.EXTRA_ID, item.id)
+                    .putExtra(PlayerActivity.EXTRA_PATH, item.videoPath)
+            )
+        }
+        binding.grid.adapter = adapter
+        // Políticas de device owner (idempotentes): el sistema escribe en disco al aplicarlas,
+        // así que se hacen en otro hilo para no retrasar el arranque ni la carga del catálogo
+        val app = applicationContext
+        Thread({
+            Kiosk.grantOwnPermissions(app)
+            Kiosk.setPersistentHome(app)
+            Kiosk.restrictSystemEscapes(app)
+            SyncWorker.schedule(app)
+        }, "kiosk-setup").start()
 
         // Menú de padres oculto: pulsación larga en la esquina superior derecha
         binding.parentCorner.setOnLongClickListener {
@@ -43,13 +71,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        binding.grid.adapter = VideoAdapter(Catalog.localItems(this)) { item ->
-            startActivity(
-                Intent(this, PlayerActivity::class.java)
-                    .putExtra(PlayerActivity.EXTRA_ID, item.id)
-                    .putExtra(PlayerActivity.EXTRA_PATH, item.videoPath)
-            )
-        }
+        reloadCatalog()
         // Mantiene a los niños dentro de la app (lock task; sin diálogo si es device owner),
         // salvo que los padres lo hayan desactivado y aún no haya caducado
         lockIfNeeded()
@@ -69,6 +91,20 @@ class MainActivity : AppCompatActivity() {
         if (!UnlockState.isUnlocked(this)) Kiosk.lock(this)
     }
 
+    /** Vuelve a leer el catálogo (puede haber cambiado tras sincronizar) y actualiza la lista. */
+    private fun reloadCatalog() {
+        io.execute {
+            val items = runCatching { Catalog.localItems(applicationContext) }.getOrDefault(emptyList())
+            runOnUiThread { if (!isDestroyed) adapter.submitList(items) }
+        }
+    }
+
+    override fun onDestroy() {
+        io.shutdownNow()
+        thumbnails.shutdown()
+        super.onDestroy()
+    }
+
     @Deprecated("Bloquea el botón atrás en el launcher")
     override fun onBackPressed() = Unit
 
@@ -78,28 +114,4 @@ class MainActivity : AppCompatActivity() {
             startActivity(it)
         }
     }
-}
-
-private class VideoAdapter(
-    private val items: List<VideoItem>,
-    private val onClick: (VideoItem) -> Unit,
-) : RecyclerView.Adapter<VideoAdapter.Holder>() {
-
-    class Holder(val image: ImageView) : RecyclerView.ViewHolder(image)
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_video, parent, false) as ImageView
-        return Holder(view)
-    }
-
-    override fun onBindViewHolder(holder: Holder, position: Int) {
-        val item = items[position]
-        val opts = BitmapFactory.Options().apply { inSampleSize = 1 }
-        holder.image.setImageBitmap(BitmapFactory.decodeFile(item.thumbPath, opts))
-        holder.image.contentDescription = item.title
-        holder.image.setOnClickListener { onClick(item) }
-    }
-
-    override fun getItemCount() = items.size
 }

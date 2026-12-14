@@ -147,8 +147,11 @@ Si la app no abre o no recuerdas el PIN, la única alternativa es restablecer de
 |---|---|
 | `MainActivity.kt` | Launcher: cuadrícula de miniaturas, botón de Netflix, anclaje de pantalla |
 | `HomeActivity.kt` | Pantalla de inicio invisible que abre `MainActivity` en su propia tarea (necesario para que el bloqueo se mantenga en la bq) |
+| `launcher/VideoAdapter.kt` | Cuadrícula del launcher; se actualiza sin recrearse al volver a la app |
+| `launcher/ThumbnailLoader.kt` | Miniaturas decodificadas en segundo plano, reducidas y con caché en memoria |
 | `player/PlayerActivity.kt` | Reproductor Media3 con reanudación y límite de volumen |
 | `sync/SyncWorker.kt` | Sincronización con el servidor solo con la Wi-Fi de casa y cargando |
+| `sync/SyncStatus.kt` | Resultado de la última sincronización para el menú de padres |
 | `sync/CatalogSync.kt` | Aplica el catálogo remoto elemento a elemento: un fallo no frena al resto |
 | `data/Catalog.kt` | Catálogo local y carpeta de vídeos en la microSD |
 | `data/ResumeStore.kt` | Posición guardada de cada vídeo |

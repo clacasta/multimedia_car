@@ -181,11 +181,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** con el volumen del sistema al máximo, el sonido sale atenuado · se elimina o justifica `limitVolume()`.
 - *Asignada:* claude · 2026-12-13 · *Notas:* `player.volume = 0.6f` en `PlayerActivity.kt`: ExoPlayer aplica la ganancia al AudioTrack, así que el tope se mantiene aunque se suba el volumen del sistema. Eliminado `limitVolume()` (bajaba el volumen del sistema solo al abrir y se sumaba al tope). Compila; falta comprobarlo de oído en la tablet.
 
-#### [~] T-021 · Miniaturas sin tirones
+#### [x] T-021 · Miniaturas sin tirones
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `android/.../MainActivity.kt`
 - Decodificar las miniaturas fuera del hilo principal, con una caché `LruCache`, y no recrear el adaptador en cada `onResume` (actualizar la lista).
 - **Criterios:** no hay lectura de disco en el hilo principal (StrictMode no protesta) · el desplazamiento es fluido con 50 vídeos · no se añaden librerías con `minSdk > 23`.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* Nuevos `launcher/ThumbnailLoader.kt` y `launcher/VideoAdapter.kt`. Las miniaturas se decodifican en 2 hilos, reducidas a la celda (`inSampleSize`, RGB_565), con `LruCache` de 1/8 de la memoria y descartando resultados para vistas recicladas. El adaptador es un `ListAdapter` creado una vez, y `onResume` lee el catálogo en segundo plano y llama a `submitList`. Las políticas de *device owner* (permisos, HOME, T-067) y `SyncWorker.schedule` pasan a otro hilo: el sistema escribía en disco unos 190 ms en cada arranque. StrictMode (lecturas y escrituras de disco) activo en depuración. Sin librerías nuevas. Tests JVM: 3 de `sampleSize` (39 en total). Probado en emulador API 23 con 50 vídeos y miniaturas JPEG 1280x720 de unos 700 KB, desplazando 10 veces: la versión anterior registraba 14 avisos «Skipped N frames» (de 31 a 124 fotogramas) y esta ninguno. StrictMode solo avisa de la lectura de `UnlockState` en `onResume`, que es intencionada (decide el bloqueo antes de mostrar nada), y de la fuente de Media3 al abrir el reproductor (dentro de la librería). Sigue `LOCKED` con `no_add_user`. Falta medirlo en la tablet.
 
 #### [ ] T-022 · Pantalla completa inmersiva
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `MainActivity.kt`, `PlayerActivity.kt`
@@ -370,6 +370,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-021 | claude | Hecha: miniaturas en segundo plano con caché y lista sin recrear, probado en emulador con 50 vídeos. |
 | 2026-12-14 | T-033 | claude | Hecha: estado de la última sincronización y espacio libre en el menú de padres, probado en emulador. |
 | 2026-12-14 | T-032 | claude | Hecha: se borran las descargas a medias al empezar cada sincronización, probado en emulador. |
 | 2026-12-14 | T-063 | claude | Hecha: firma de release desde local.properties y guía con el APK de release; release minificado probado en emulador. |
