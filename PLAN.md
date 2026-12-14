@@ -286,11 +286,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** en la tablet queda `LOCKED` al elegirla como HOME, tras «Bloquear» y tras reiniciar · Atrás, Inicio y Recientes no salen · sin regresión en el emulador.
 - *Asignada:* claude · 2026-12-14 · *Notas:* La HOME es ahora `HomeActivity`, un trampolín invisible (`Theme.NoDisplay`, `taskAffinity=""`) que abre `MainActivity` en una tarea normal, y esa es la que se bloquea. `MainActivity` deja de tener la categoría HOME y bloquea también al ganar el foco, porque tras arrancar se reanuda detrás de la pantalla de bloqueo del sistema. `Kiosk` solo llama a `setLockTaskPackages` si hace falta (`isLockTaskPermitted`) y registra en el log el estado antes y después. Al actualizar desde una versión anterior hay que volver a elegir la pantalla de inicio. Probado en la tablet: HOME, teclas, Desactivar/Inicio/Bloquear y reinicio. También comprobado en la tablet: T-020 (pista a −4,4 dB con el altavoz al 15/15) y reproducción 720p con reanudación.
 
-#### [ ] T-067 · Impedir salir del quiosco desde la pantalla de bloqueo del sistema
+#### [~] T-067 · Impedir salir del quiosco desde la pantalla de bloqueo del sistema
 - **Prioridad:** P1 · **Depende de:** T-040 · **Archivos:** `admin/Kiosk.kt` · **Origen:** prueba en la tablet
 - En la bq, la pantalla de bloqueo del sistema (que aparece al encender, al reiniciar y al desactivar el bloqueo) ofrece «Añadir invitado» y «Añadir usuario». Un usuario nuevo no tiene la app ni el bloqueo, así que es una vía de escape. Como *device owner*: `addUserRestriction(DISALLOW_ADD_USER)` y valorar `setKeyguardDisabled(true)` (API 23), coordinándolo con T-060.
 - **Criterios:** en la pantalla de bloqueo no se puede añadir usuario ni invitado · al quitar el *device owner* (T-061) se retira la restricción.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 ### Fase 5 — Panel web y extras
 
