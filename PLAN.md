@@ -207,11 +207,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** con la microSD casi llena no se escribe un archivo que no quepa · la app sigue funcionando con lo que ya tenía.
 - *Asignada:* claude · 2026-12-13 · *Notas:* `CatalogSync` comprueba antes de cada descarga que `usableSpace` de la carpeta (microSD) cubre el `size` del catálogo, más una estimación de la miniatura y 500 MB de margen. Si no cabe, salta el elemento (`Outcome.noSpace`, con el motivo en el log) y sigue con los que caben. Ahora borra lo retirado del catálogo antes de descargar, para hacer sitio, y no vuelve a pedir archivos ya completos. 3 tests nuevos (8 en total).
 
-#### [ ] T-032 · Limpiar descargas a medias
+#### [~] T-032 · Limpiar descargas a medias
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `SyncWorker.kt`
 - Al empezar cada sincronización, borrar los `.part` que queden.
 - **Criterios:** tras interrumpir una descarga y volver a sincronizar, no queda ningún `.part`.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [ ] T-033 · Estado de la sincronización en el menú de padres
 - **Prioridad:** P2 · **Depende de:** T-030 · **Archivos:** `SyncWorker.kt`, `parent/ParentActivity.kt`, `activity_parent.xml`
