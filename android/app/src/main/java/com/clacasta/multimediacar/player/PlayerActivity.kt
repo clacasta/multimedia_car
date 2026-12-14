@@ -9,6 +9,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.clacasta.multimediacar.data.ResumeStore
 import com.clacasta.multimediacar.databinding.ActivityPlayerBinding
+import com.clacasta.multimediacar.ui.enterImmersive
 import java.io.File
 
 /** Reproductor a pantalla completa con reanudación y límite de volumen. */
@@ -49,6 +50,16 @@ class PlayerActivity : AppCompatActivity() {
             p.prepare()
             p.play()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        enterImmersive()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) enterImmersive()
     }
 
     override fun onStop() {

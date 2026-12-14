@@ -14,6 +14,7 @@ import com.clacasta.multimediacar.launcher.VideoAdapter
 import com.clacasta.multimediacar.parent.ParentActivity
 import com.clacasta.multimediacar.player.PlayerActivity
 import com.clacasta.multimediacar.sync.SyncWorker
+import com.clacasta.multimediacar.ui.enterImmersive
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -71,6 +72,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        enterImmersive()
         reloadCatalog()
         // Mantiene a los niños dentro de la app (lock task; sin diálogo si es device owner),
         // salvo que los padres lo hayan desactivado y aún no haya caducado
@@ -79,7 +81,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) lockIfNeeded()
+        if (hasFocus) {
+            enterImmersive()
+            lockIfNeeded()
+        }
     }
 
     /**

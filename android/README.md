@@ -108,8 +108,11 @@ A partir de aquí ya puedes añadir la cuenta de Google si la necesitas, por eje
 ### 6. Abrir la app
 
 ```sh
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell am start -n com.clacasta.multimediacar/.MainActivity
 ```
+
+La primera línea evita el aviso de Android «Pantalla completa: desliza hacia abajo desde arriba para salir» la primera vez. La app oculta las barras de estado y de navegación. Al deslizar desde un borde aparecen un momento y se vuelven a ocultar solas.
 
 Al abrirse, la app se fija sola como pantalla de inicio (ya no aparece el selector «Selecciona una aplicación de inicio», tampoco tras actualizarla) y se bloquea: solo queda visible el botón Atrás.
 
