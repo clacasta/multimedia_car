@@ -23,7 +23,7 @@ def test_token_vacio_desactiva_la_autenticacion(client, monkeypatch):
 
 
 def test_get_catalog(client, auth, item):
-    assert client.get("/api/catalog", headers=auth).json() == {"version": 0, "items": []}
+    assert client.get("/api/catalog", headers=auth).json() == {"version": 0, "items": [], "profiles": []}
     catalog.add_item(item)
     assert client.get("/api/catalog", headers=auth).json()["items"] == [item]
 

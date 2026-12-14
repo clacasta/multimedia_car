@@ -12,6 +12,12 @@
   li { margin: .4rem 0; }
   .muted { color: #666; font-size: .9rem; }
   .alerta { color: #a40000; font-weight: 600; }
+  .perfiles { display: inline-flex; gap: .6rem; flex-wrap: wrap; font-size: .9rem; }
+  .perfiles label { white-space: nowrap; }
+  #lista-perfiles li { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  #lista-perfiles img, .sin-foto { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+  .sin-foto { display: inline-block; background: #ddd; }
+  #lista-perfiles button { font-size: .85rem; padding: .3rem .5rem; }
 </style>
 </head>
 <body>
@@ -28,6 +34,7 @@
     <option>General</option>
   </select>
   <button>Añadir</button>
+  <div id="perfiles-alta" class="perfiles"></div>
 </form>
 
 <p id="aviso" class="muted" role="status"></p>
@@ -35,6 +42,15 @@
 <h2>Tablet</h2>
 <p id="tablet" class="muted">La tablet aún no ha informado.</p>
 <p id="tablet-aviso" class="alerta" role="alert"></p>
+
+<h2>Perfiles</h2>
+<p class="muted">Cada niño ve los vídeos marcados para él y los que no tienen ningún perfil marcado.</p>
+<form id="nuevo-perfil">
+  <input id="nombre-perfil" placeholder="Nombre del niño" maxlength="40" required>
+  <button>Crear perfil</button>
+</form>
+<ul id="lista-perfiles"></ul>
+<input id="subir-foto" type="file" accept="image/*" hidden>
 
 <h2>Trabajos</h2>
 <ul id="jobs"></ul>
@@ -63,15 +79,117 @@ function resumenTablet(dev, items) {
 
 const tokenInput = document.getElementById('token');
 tokenInput.value = sessionStorage.getItem('token') || '';
+tokenInput.addEventListener('change', () => { sessionStorage.setItem('token', tokenInput.value); refresh(); });
 const headers = () => ({ 'Content-Type': 'application/json', 'X-Token': tokenInput.value });
+
+// --- Perfiles (T-051) ---
+let perfiles = [];
+let versionCatalogo = 0;
+const seleccionAlta = new Set();   // perfiles marcados en «Añadir», se conservan entre refrescos
+
+/** Casillas de perfiles; `marcados` es un Set de ids. Sin perfiles, nada. */
+function casillas(marcados, alCambiar) {
+  const span = document.createElement('span');
+  span.className = 'perfiles';
+  for (const p of perfiles) {
+    const label = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = marcados.has(p.id);
+    cb.onchange = () => { cb.checked ? marcados.add(p.id) : marcados.delete(p.id); alCambiar([...marcados]); };
+    label.append(cb, ' ' + p.name);
+    span.append(label);
+  }
+  return span;
+}
+
+async function api(ruta, opciones = {}) {
+  const r = await fetch(ruta, { ...opciones, headers: { ...headers(), ...(opciones.headers || {}) } });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    alert(`Error ${r.status}: ${typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail || '')}`);
+    return null;
+  }
+  return r.json();
+}
+
+function pintarPerfiles() {
+  // Quita de la selección de «Añadir» los perfiles que ya no existen
+  for (const id of [...seleccionAlta]) if (!perfiles.some(p => p.id === id)) seleccionAlta.delete(id);
+  const alta = document.getElementById('perfiles-alta');
+  alta.replaceChildren();
+  if (perfiles.length) {
+    alta.append('Para: ', casillas(seleccionAlta, () => {}), ' ');
+    const nota = document.createElement('span');
+    nota.className = 'muted';
+    nota.textContent = '(ninguno = todos)';
+    alta.append(nota);
+  }
+  const ul = document.getElementById('lista-perfiles');
+  ul.replaceChildren(...perfiles.map(p => {
+    const li = document.createElement('li');
+    let foto;
+    if (p.photo) {
+      foto = document.createElement('img');
+      foto.src = `${p.photo}?v=${versionCatalogo}`;  // evita la caché al cambiar la foto
+      foto.alt = '';
+    } else {
+      foto = document.createElement('span');
+      foto.className = 'sin-foto';
+    }
+    const nombre = document.createElement('strong');
+    nombre.textContent = p.name;
+    const boton = (texto, accion) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = texto;
+      b.onclick = accion;
+      return b;
+    };
+    li.append(foto, nombre,
+      boton('Renombrar', async () => {
+        const n = prompt('Nuevo nombre', p.name);
+        if (n && n.trim()) { await api(`/api/profiles/${p.id}`, { method: 'PATCH', body: JSON.stringify({ name: n.trim() }) }); refresh(); }
+      }),
+      boton('Foto…', () => {
+        const input = document.getElementById('subir-foto');
+        input.value = '';
+        input.onchange = async () => {
+          const f = input.files[0];
+          if (!f) return;
+          await api(`/api/profiles/${p.id}/photo`, { method: 'PUT', body: f, headers: { 'Content-Type': f.type || 'application/octet-stream' } });
+          refresh();
+        };
+        input.click();
+      }));
+    if (p.photo) li.append(boton('Quitar foto', async () => { await api(`/api/profiles/${p.id}/photo`, { method: 'DELETE' }); refresh(); }));
+    li.append(boton('Borrar', async () => {
+      if (confirm(`¿Borrar el perfil «${p.name}»? Sus vídeos pasarán a verse según los demás perfiles marcados (o por todos).`)) {
+        await api(`/api/profiles/${p.id}`, { method: 'DELETE' });
+        refresh();
+      }
+    }));
+    return li;
+  }));
+}
+
+document.getElementById('nuevo-perfil').addEventListener('submit', async e => {
+  e.preventDefault();
+  const input = document.getElementById('nombre-perfil');
+  if (await api('/api/profiles', { method: 'POST', body: JSON.stringify({ name: input.value.trim() }) })) input.value = '';
+  refresh();
+});
 
 async function refresh() {
   if (!tokenInput.value) return;
   const [jobs, cat, dev] = await Promise.all([
     fetch('/api/jobs', { headers: headers() }).then(r => r.ok ? r.json() : []),
-    fetch('/api/catalog', { headers: headers() }).then(r => r.ok ? r.json() : { items: [] }),
+    fetch('/api/catalog', { headers: headers() }).then(r => r.ok ? r.json() : { items: [], profiles: [] }),
     fetch('/api/device', { headers: headers() }).then(r => r.ok ? r.json() : null),
   ]);
+  perfiles = cat.profiles || [];
+  versionCatalogo = cat.version || 0;
+  pintarPerfiles();
   const tablet = resumenTablet(dev, cat.items);
   document.getElementById('tablet').textContent = tablet.linea;
   document.getElementById('tablet-aviso').textContent = tablet.aviso;
@@ -90,6 +208,17 @@ async function refresh() {
     del.textContent = 'Quitar';
     del.onclick = async () => { await fetch('/api/items/' + i.id, { method: 'DELETE', headers: headers() }); refresh(); };
     li.append(del);
+    if (perfiles.length) {
+      const marcados = new Set(i.profiles || []);
+      const nota = document.createElement('span');
+      nota.className = 'muted';
+      const ponerNota = () => { nota.textContent = marcados.size ? '' : ' (todos)'; };
+      ponerNota();
+      li.append(document.createElement('br'), casillas(marcados, async ids => {
+        ponerNota();
+        await api(`/api/items/${i.id}/profiles`, { method: 'PUT', body: JSON.stringify({ profiles: ids }) });
+      }), nota);
+    }
     return li;
   }));
   const p = document.createElement('li');
@@ -103,11 +232,13 @@ document.getElementById('add').addEventListener('submit', async e => {
   sessionStorage.setItem('token', tokenInput.value);
   const r = await fetch('/api/requests', {
     method: 'POST', headers: headers(),
-    body: JSON.stringify({ url: document.getElementById('url').value, category: document.getElementById('category').value }),
+    body: JSON.stringify({ url: document.getElementById('url').value, category: document.getElementById('category').value,
+                           profiles: [...seleccionAlta] }),
   });
   const res = r.ok ? await r.json() : null;
   const avisos = { cola: 'Ese vídeo ya está en la cola.', catalogo: 'Ese vídeo ya está en el catálogo.' };
   let aviso = !r.ok ? `Error ${r.status}` : (avisos[res.duplicate] || '');
+  if (r.status === 422) aviso = 'Error: algún perfil marcado ya no existe; recarga la página.';
   if (r.ok && res.playlist !== undefined) {
     aviso = `Lista «${res.playlist}»: ${res.jobs.length} vídeos añadidos a la cola`;
     if (res.duplicates) aviso += `, ${res.duplicates} ya estaban`;

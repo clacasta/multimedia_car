@@ -17,14 +17,18 @@ Panel de padres: `http://<ip-del-servidor>:8080/`
 | Método | Ruta | Uso |
 |---|---|---|
 | GET | `/api/catalog` | Catálogo que descarga la tablet |
-| POST | `/api/requests` | `{ "url": "...", "category": "Dibujos" }` · ver abajo |
+| POST | `/api/requests` | `{ "url": "...", "category": "Dibujos", "profiles": ["<id>"] }` · ver abajo |
 | GET | `/api/jobs` | Estado de las descargas |
 | DELETE | `/api/items/{id}` | Quita un vídeo del catálogo |
 | POST | `/api/device` | La tablet informa tras sincronizar (ver abajo) |
 | GET | `/api/device` | Último informe de la tablet, o `null` |
-| GET | `/media/{id}.mp4`, `/thumbs/{id}.jpg` | Archivos para la tablet |
+| GET · POST | `/api/profiles` | Lista los perfiles · crea uno: `{"name": "Lucía"}` |
+| PATCH · DELETE | `/api/profiles/{id}` | Renombra (`{"name": ...}`) · borra el perfil |
+| PUT · DELETE | `/api/profiles/{id}/photo` | Sube la foto (cuerpo = la imagen tal cual) · la quita |
+| PUT | `/api/items/{id}/profiles` | `{"profiles": ["<id>", ...]}`: perfiles que ven el vídeo |
+| GET | `/media/{id}.mp4`, `/thumbs/{id}.jpg`, `/profiles/{id}.jpg` | Archivos para la tablet |
 
-Todas las rutas `/api` piden la cabecera `X-Token`.
+Todas las rutas `/api` piden la cabecera `X-Token`; los archivos no (decisión D-1).
 
 `POST /api/requests` admite un vídeo, una lista o un canal:
 
@@ -40,6 +44,27 @@ Todas las rutas `/api` piden la cabecera `X-Token`.
 ```
 
 Responde `{"ok": true}`; 422 si falta un campo o no es válido (bytes negativos, fecha que no es ISO-8601, `result` desconocido). El panel muestra el espacio libre, los vídeos y la última sincronización, y avisa si los vídeos del catálogo que la tablet aún no tiene ocupan más que su espacio libre.
+
+### Perfiles por niño (T-051)
+
+Contrato del catálogo (lo usa la app en T-069; no cambiarlo sin actualizar ambas tareas):
+
+```json
+{"version": 1797229545,
+ "profiles": [{"id": "c9e435fa", "name": "Lucía", "photo": "/profiles/c9e435fa.jpg"},
+              {"id": "58020746", "name": "Pablo", "photo": null}],
+ "items": [{"id": "...", "title": "...", "profiles": ["c9e435fa"]},
+           {"id": "...", "title": "...", "profiles": []}]}
+```
+
+- Un elemento con `profiles` vacío **o sin ese campo** lo ven todos los perfiles; si no, solo los perfiles listados.
+- Un catálogo antiguo sin `profiles` se carga sin error (lista vacía).
+- Todo cambio de perfiles (crear, renombrar, foto, borrar, asignar) sube `version`.
+- Borrar un perfil lo quita de todos los vídeos y borra su foto: no quedan ids huérfanos.
+- La foto se recorta al centro y se guarda como JPG cuadrado de 256×256 en `data/profiles/<id>.jpg`. Admite cualquier imagen que lea ffmpeg (JPG, PNG, WebP…) de hasta 10 MB; si no es una imagen responde 422 y, si es mayor, 413. Al cambiarla la ruta no cambia: la tablet sabe que debe volver a descargarla porque sube `version`.
+- `POST /api/requests` admite `profiles` (opcional). Con una lista o un canal, todos sus vídeos heredan esos perfiles. Si se borra un perfil mientras se descarga un vídeo, el vídeo entra en el catálogo sin ese perfil.
+- Un id de perfil que no existe en `POST /api/requests` o `PUT /api/items/{id}/profiles` da 422: `{"detail": "...", "unknown": ["<id>"]}`.
+- Nombre: de 1 a 40 caracteres y no solo espacios (422 si no).
 
 ## yt-dlp: mantenerlo al día
 
@@ -67,7 +92,7 @@ docker compose restart mediaserver
 
 ## Datos
 
-Todo se guarda en `server/data/` (catálogo, vídeos y miniaturas), montado como volumen.
+Todo se guarda en `server/data/` (catálogo, vídeos, miniaturas y fotos de perfil), montado como volumen.
 
 ## Tests
 

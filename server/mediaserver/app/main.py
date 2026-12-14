@@ -1,18 +1,20 @@
 import hmac
 import json
+import uuid
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import catalog, worker
-from .config import API_TOKEN, DEVICE_FILE, MEDIA_DIR, THUMBS_DIR
+from .config import API_TOKEN, DEVICE_FILE, MEDIA_DIR, PROFILES_DIR, THUMBS_DIR, TMP_DIR
 
 log = logging.getLogger("mediaserver")
 
@@ -32,6 +34,11 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="multimedia_car", lifespan=lifespan)
 
 
+@app.exception_handler(catalog.UnknownProfiles)
+def _unknown_profiles(_request, exc: catalog.UnknownProfiles) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": str(exc), "unknown": exc.ids})
+
+
 def check_token(x_token: str = Header(default="")) -> None:
     # compare_digest: tiempo constante, no revela cuántos caracteres coinciden.
     # Se comparan bytes para admitir cualquier carácter en la cabecera.
@@ -42,6 +49,21 @@ def check_token(x_token: str = Header(default="")) -> None:
 class NewRequest(BaseModel):
     url: str
     category: str = "General"
+    # T-051: perfiles que verán el vídeo (o los de la lista); vacío = todos
+    profiles: list[str] = []
+
+
+class ProfileIn(BaseModel):
+    name: str = Field(min_length=1, max_length=40, pattern=r"\S")
+
+
+class ItemProfiles(BaseModel):
+    profiles: list[str]
+
+
+# Foto de perfil: se recorta a un cuadrado de PHOTO_SIZE px (la app la pinta pequeña)
+PHOTO_SIZE = 256
+MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
 
 class DeviceReport(BaseModel):
@@ -64,7 +86,7 @@ def get_catalog() -> dict:
 def new_request(req: NewRequest) -> dict:
     """Devuelve {"job": id, "duplicate": None} si encola, o el trabajo/elemento
     existente con "duplicate": "cola" | "catalogo" si el vídeo ya estaba."""
-    return worker.request(req.url, req.category)
+    return worker.request(req.url, req.category, req.profiles)
 
 
 @app.get("/api/jobs", dependencies=[Depends(check_token)])
@@ -90,6 +112,94 @@ def get_device() -> dict | None:
     return json.loads(DEVICE_FILE.read_text(encoding="utf-8"))
 
 
+# --- Perfiles (T-051) -------------------------------------------------------
+
+def _square_jpeg(src: str, dst: str) -> None:
+    """Recorta al cuadrado central y reduce a PHOTO_SIZE px (ffmpeg ya está en la imagen)."""
+    side = "'min(iw,ih)'"
+    worker._run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", src,
+                 "-vf", f"crop={side}:{side},scale={PHOTO_SIZE}:{PHOTO_SIZE}",
+                 "-frames:v", "1", "-q:v", "3", dst], "ffmpeg (foto)")
+
+
+def _profile_or_404(profile_id: str) -> dict:
+    for profile in catalog.list_profiles():
+        if profile["id"] == profile_id:
+            return profile
+    raise HTTPException(status_code=404, detail="No existe ese perfil")
+
+
+@app.get("/api/profiles", dependencies=[Depends(check_token)])
+def list_profiles() -> list[dict]:
+    return catalog.list_profiles()
+
+
+@app.post("/api/profiles", dependencies=[Depends(check_token)])
+def create_profile(body: ProfileIn) -> dict:
+    return catalog.add_profile(body.name.strip())
+
+
+@app.patch("/api/profiles/{profile_id}", dependencies=[Depends(check_token)])
+def rename_profile(profile_id: str, body: ProfileIn) -> dict:
+    profile = catalog.rename_profile(profile_id, body.name.strip())
+    if profile is None:
+        raise HTTPException(status_code=404, detail="No existe ese perfil")
+    return profile
+
+
+@app.delete("/api/profiles/{profile_id}", dependencies=[Depends(check_token)])
+def delete_profile(profile_id: str) -> dict:
+    """Borra el perfil, su foto y su id de todos los elementos del catálogo."""
+    if not catalog.delete_profile(profile_id):
+        raise HTTPException(status_code=404, detail="No existe ese perfil")
+    (PROFILES_DIR / f"{profile_id}.jpg").unlink(missing_ok=True)
+    return {"ok": True}
+
+
+@app.put("/api/profiles/{profile_id}/photo", dependencies=[Depends(check_token)])
+async def upload_photo(profile_id: str, request: Request) -> dict:
+    """Cuerpo: la imagen en crudo (JPG, PNG, WebP…). Se guarda como JPG cuadrado."""
+    _profile_or_404(profile_id)
+    data = await request.body()
+    if not data:
+        raise HTTPException(status_code=422, detail="Falta la imagen")
+    if len(data) > MAX_PHOTO_BYTES:
+        raise HTTPException(status_code=413, detail="Imagen demasiado grande (máx. 10 MB)")
+    tag = uuid.uuid4().hex[:8]
+    src, out = TMP_DIR / f"foto-{tag}.in", TMP_DIR / f"foto-{tag}.jpg"
+    try:
+        src.write_bytes(data)
+        try:
+            await run_in_threadpool(_square_jpeg, str(src), str(out))
+        except worker.FFmpegError as exc:
+            raise HTTPException(status_code=422, detail=f"No es una imagen válida: {exc}") from exc
+        out.replace(PROFILES_DIR / f"{profile_id}.jpg")
+    finally:
+        src.unlink(missing_ok=True)
+        out.unlink(missing_ok=True)
+    profile = catalog.set_photo(profile_id, f"/profiles/{profile_id}.jpg")
+    if profile is None:  # borrado mientras se procesaba la foto
+        (PROFILES_DIR / f"{profile_id}.jpg").unlink(missing_ok=True)
+        raise HTTPException(status_code=404, detail="No existe ese perfil")
+    return profile
+
+
+@app.delete("/api/profiles/{profile_id}/photo", dependencies=[Depends(check_token)])
+def delete_photo(profile_id: str) -> dict:
+    _profile_or_404(profile_id)
+    (PROFILES_DIR / f"{profile_id}.jpg").unlink(missing_ok=True)
+    return catalog.set_photo(profile_id, None)
+
+
+@app.put("/api/items/{item_id}/profiles", dependencies=[Depends(check_token)])
+def set_item_profiles(item_id: str, body: ItemProfiles) -> dict:
+    """Perfiles que ven un vídeo; [] = visible para todos."""
+    item = catalog.set_item_profiles(item_id, body.profiles)
+    if item is None:
+        raise HTTPException(status_code=404, detail="No existe")
+    return item
+
+
 @app.delete("/api/items/{item_id}", dependencies=[Depends(check_token)])
 def delete_item(item_id: str) -> dict:
     if not catalog.remove_item(item_id):
@@ -101,6 +211,7 @@ def delete_item(item_id: str) -> dict:
 
 app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 app.mount("/thumbs", StaticFiles(directory=THUMBS_DIR), name="thumbs")
+app.mount("/profiles", StaticFiles(directory=PROFILES_DIR), name="profiles")
 
 
 @app.get("/")

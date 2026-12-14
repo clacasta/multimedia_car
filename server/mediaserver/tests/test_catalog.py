@@ -2,7 +2,7 @@ from app import catalog, config
 
 
 def test_catalogo_vacio_si_no_existe():
-    assert catalog.load() == {"version": 0, "items": []}
+    assert catalog.load() == {"version": 0, "items": [], "profiles": []}
 
 
 def test_add_item_guarda_y_sube_version(item):

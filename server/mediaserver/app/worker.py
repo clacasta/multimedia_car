@@ -1,6 +1,7 @@
 """Cola de trabajos: descarga con yt-dlp y convierte con ffmpeg a un formato
 que el MT8163 de la bq Aquaris M8 decodifica por hardware (H.264 + AAC)."""
 import itertools
+import json
 import logging
 import math
 import queue
@@ -53,11 +54,13 @@ def _db() -> sqlite3.Connection:
         "CREATE TABLE IF NOT EXISTS jobs ("
         " id TEXT PRIMARY KEY, url TEXT NOT NULL, category TEXT NOT NULL,"
         " status TEXT NOT NULL, created REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,"
-        " source TEXT)"
+        " source TEXT, profiles TEXT)"
     )
-    # Bases creadas antes de T-064 no tienen la columna `source`
-    if "source" not in {row[1] for row in conn.execute("PRAGMA table_info(jobs)")}:
-        conn.execute("ALTER TABLE jobs ADD COLUMN source TEXT")
+    # Bases anteriores no tienen `source` (T-064) ni `profiles` (T-051, lista en JSON)
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(jobs)")}
+    for column in ("source", "profiles"):
+        if column not in columns:
+            conn.execute(f"ALTER TABLE jobs ADD COLUMN {column} TEXT")
     return conn
 
 
@@ -67,12 +70,20 @@ def _sql(query: str, params: tuple = ()) -> list[tuple]:
         return conn.execute(query, params).fetchall()
 
 
-def _save(job: dict, source: str | None = None) -> None:
+def _save(job: dict, source: str | None = None, profiles: list[str] | None = None) -> None:
     _sql(
-        "INSERT INTO jobs (id, url, category, status, created, source) VALUES (?, ?, ?, ?, ?, ?)"
+        "INSERT INTO jobs (id, url, category, status, created, source, profiles)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?)"
         " ON CONFLICT(id) DO UPDATE SET status = excluded.status",
-        (job["id"], job["url"], job["category"], job["status"], time.time(), source),
+        (job["id"], job["url"], job["category"], job["status"], time.time(), source,
+         json.dumps(profiles or [])),
     )
+
+
+def _job_profiles(job_id: str) -> list[str]:
+    """Perfiles pedidos para un trabajo (T-051); [] = visible para todos."""
+    row = _sql("SELECT profiles FROM jobs WHERE id = ?", (job_id,))
+    return json.loads(row[0][0]) if row and row[0][0] else []
 
 
 def _set_status(job: dict, status: str) -> None:
@@ -185,7 +196,7 @@ def find_duplicate(source: str | None) -> dict | None:
 _enqueue_lock = threading.Lock()
 
 
-def _request_playlist(url: str, category: str, info: dict) -> dict:
+def _request_playlist(url: str, category: str, info: dict, profiles: list[str]) -> dict:
     """Una lista o canal: un trabajo por vídeo (hasta MAX_PLAYLIST_ITEMS), sin duplicados."""
     entries = list(itertools.islice(_videos(info), MAX_PLAYLIST_ITEMS + 1))
     truncated = len(entries) > MAX_PLAYLIST_ITEMS
@@ -197,7 +208,7 @@ def _request_playlist(url: str, category: str, info: dict) -> dict:
                 duplicates += 1
                 continue
             seen.add(source)
-            queued.append(enqueue(entry.get("url") or entry["webpage_url"], category, source))
+            queued.append(enqueue(entry.get("url") or entry["webpage_url"], category, source, profiles))
     title = info.get("title") or url
     log.info("Lista «%s»: %d encolados, %d ya estaban%s", title, len(queued), duplicates,
              f", recortada a {MAX_PLAYLIST_ITEMS}" if truncated else "")
@@ -205,29 +216,35 @@ def _request_playlist(url: str, category: str, info: dict) -> dict:
             "truncated": truncated, "limit": MAX_PLAYLIST_ITEMS}
 
 
-def request(url: str, category: str) -> dict:
+def request(url: str, category: str, profiles: list[str] | None = None) -> dict:
     """Atiende una petición.
 
     - Vídeo: {"job": id, "duplicate": None}; si ya estaba en la cola o en el catálogo,
       no crea otro trabajo y devuelve {"job"|"item": id, "duplicate": "cola"|"catalogo"}.
     - Lista o canal: {"playlist": título, "jobs": [...], "duplicates": n,
-      "truncated": bool, "limit": MAX_PLAYLIST_ITEMS}."""
+      "truncated": bool, "limit": MAX_PLAYLIST_ITEMS}.
+
+    `profiles` (T-051): perfiles que verán los vídeos ([] = todos). Lanza
+    catalog.UnknownProfiles si alguno no existe. Un vídeo duplicado conserva sus perfiles.
+    """
+    profiles = catalog.check_profiles(profiles or [])
     info = inspect(url)
     if info and info.get("_type") == "playlist":
-        return _request_playlist(url, category, info)
+        return _request_playlist(url, category, info, profiles)
     source = source_key(info) if info else None
     with _enqueue_lock:  # dos peticiones iguales a la vez no deben colarse las dos
         dup = find_duplicate(source)
         if dup:
             log.info("Petición duplicada (%s): %s", source, url)
             return dup
-        return {"job": enqueue(url, category, source), "duplicate": None}
+        return {"job": enqueue(url, category, source, profiles), "duplicate": None}
 
 
-def enqueue(url: str, category: str, source: str | None = None) -> str:
+def enqueue(url: str, category: str, source: str | None = None,
+            profiles: list[str] | None = None) -> str:
     job_id = uuid.uuid4().hex[:12]
     job = {"id": job_id, "url": url, "category": category, "status": "en cola"}
-    _save(job, source)
+    _save(job, source, profiles)
     jobs[job_id] = job
     _queue.put(job_id)
     return job_id
@@ -421,6 +438,8 @@ def _process(job_id: str) -> None:
                 "size": video.stat().st_size,
                 # Para detectar duplicados (T-064); la app ignora este campo
                 "source": source_key(info),
+                # T-051: perfiles que lo ven ([] = todos)
+                "profiles": _job_profiles(job_id),
             })
         except Exception:
             video.unlink(missing_ok=True)
