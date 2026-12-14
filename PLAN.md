@@ -193,11 +193,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** en API 23 no se ve la barra de navegación salvo al deslizar desde el borde · vuelve a ocultarse sola.
 - *Asignada:* claude · 2026-12-14 · *Notas:* Nuevo `ui/Immersive.kt` (`Activity.enterImmersive()`): `WindowInsetsControllerCompat` oculta las barras de sistema con `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` y `setDecorFitsSystemWindows(false)` para que el contenido no salte. En API 23 equivale a `IMMERSIVE_STICKY`. Se llama en `onResume` y al recuperar el foco en `MainActivity` y `PlayerActivity`. Sin librerías nuevas (core-ktx ya estaba). Android muestra una vez el aviso «Viewing full screen»: la guía (paso 6) lo evita con `adb shell settings put secure immersive_mode_confirmations confirmed`, comprobado en el emulador con y sin el ajuste. Probado en emulador API 23, en el launcher y en el reproductor: `mLastSystemUiFlags=0x9706` (barras ocultas, *sticky*); al deslizar desde abajo aparecen semitransparentes y a los pocos segundos se ocultan solas; sigue `LOCKED`. Falta probarlo en la tablet.
 
-#### [~] T-071 · Un vídeo terminado no se puede volver a ver
+#### [x] T-071 · Un vídeo terminado no se puede volver a ver
 - **Prioridad:** P1 · **Depende de:** — · **Archivos:** `player/PlayerActivity.kt` · **Origen:** T-043
 - Al acabar un vídeo, `onPlaybackStateChanged(STATE_ENDED)` borra la posición guardada y cierra el reproductor, pero después `onStop` vuelve a guardar la posición actual, que es el final (visto en el emulador: `v01=120009` en `resume.xml`). La próxima vez el vídeo empieza en el final y se cierra al instante, así que no se puede volver a ver.
 - **Criterios:** tras ver un vídeo entero, al tocarlo otra vez empieza desde el principio · un vídeo a medias sigue reanudándose donde iba.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* `PlayerActivity` no guarda la posición en `onStop` si el vídeo ha terminado en esa sesión. Para las posiciones ya guardadas en el final por versiones anteriores, al quedar listo (o terminar nada más empezar) comprueba `ResumeStore.restartFromBeginning()`: con la posición a menos de 3 s del final, o si terminó en el acto, vuelve a 0. Tests JVM: 3 en `ResumeStoreTest` (45 en total). Probado en emulador API 23: `v01`, con `120009` guardado por la versión anterior, empieza desde el principio y luego se reanuda (queda `7624`). Un vídeo de 1 s visto dos veces seguidas se reproduce entero las dos (≈1,4 s cada vez) sin dejar posición guardada.
 
 ### Fase 3 — Sincronización
 
@@ -376,6 +376,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-071 | claude | Hecha: un vídeo terminado vuelve a empezar desde el principio, probado en emulador. |
 | 2026-12-14 | T-043 | claude | Hecha: temporizador de uso con pantalla de «se acabó» que solo quita el PIN, probado en emulador; creada T-071. |
 | 2026-12-14 | T-071 | claude | Creada: un vídeo terminado vuelve a empezar en el final (encontrado probando T-043). |
 | 2026-12-14 | T-022 | claude | Hecha: modo inmersivo sticky en launcher y reproductor, probado en emulador. |

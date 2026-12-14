@@ -21,6 +21,8 @@ class PlayerActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityPlayerBinding
     private var player: ExoPlayer? = null
+    /** El vídeo ha llegado al final en esta sesión. */
+    private var ended = false
     private lateinit var resume: ResumeStore
     private lateinit var videoId: String
 
@@ -60,10 +62,24 @@ class PlayerActivity : AppCompatActivity() {
             // sistema al máximo, el sonido nunca pasa del MAX_VOLUME_RATIO de la salida.
             p.volume = MAX_VOLUME_RATIO
             p.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path))))
-            p.seekTo(resume.get(videoId))
+            val saved = resume.get(videoId)
+            p.seekTo(saved)
+            var startChecked = false
+            ended = false
             p.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(state: Int) {
+                    val settled = state == Player.STATE_READY || state == Player.STATE_ENDED
+                    if (!startChecked && settled) {
+                        startChecked = true
+                        val duration = if (p.duration == C.TIME_UNSET) null else p.duration
+                        // Posición guardada en el final (vídeo ya visto): se empieza de nuevo
+                        if (ResumeStore.restartFromBeginning(saved, duration, state == Player.STATE_ENDED)) {
+                            p.seekTo(0)
+                            return
+                        }
+                    }
                     if (state == Player.STATE_ENDED) {
+                        ended = true
                         resume.clear(videoId)
                         finish()
                     }
@@ -87,7 +103,8 @@ class PlayerActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         usage.removeListener(onTimeUp)
-        player?.let { resume.set(videoId, it.currentPosition) }
+        // Si ha terminado no se guarda nada: la posición sería el final y no se podría volver a ver
+        if (!ended) player?.let { resume.set(videoId, it.currentPosition) }
         player?.release()
         player = null
     }
