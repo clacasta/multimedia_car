@@ -40,6 +40,8 @@ multimedia_car/
 
 Cada carpeta tiene su propio README con instrucciones.
 
+Para poner en marcha todo el sistema (actualizar el servidor, instalar la versión de release en la tablet y comprobarla), sigue la [guía de puesta en marcha](docs/puesta-en-marcha.md).
+
 ## Componentes
 
 ### Servidor (VM o LXC en Proxmox)
