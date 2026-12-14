@@ -32,6 +32,19 @@
         android:text="@string/sync_now" />
 
     <TextView
+        android:id="@+id/usageStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:textSize="18sp" />
+
+    <Button
+        android:id="@+id/setUsage"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/usage_set" />
+
+    <TextView
         android:id="@+id/lockStatus"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

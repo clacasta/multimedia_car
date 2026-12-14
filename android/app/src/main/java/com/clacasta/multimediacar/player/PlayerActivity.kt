@@ -4,12 +4,16 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.clacasta.multimediacar.App
 import com.clacasta.multimediacar.data.ResumeStore
 import com.clacasta.multimediacar.databinding.ActivityPlayerBinding
 import com.clacasta.multimediacar.ui.enterImmersive
+import com.clacasta.multimediacar.usage.UsageBudget
+import com.clacasta.multimediacar.usage.UsageTimer
 import java.io.File
 
 /** Reproductor a pantalla completa con reanudación y límite de volumen. */
@@ -29,8 +33,26 @@ class PlayerActivity : AppCompatActivity() {
         videoId = intent.getStringExtra(EXTRA_ID)!!
     }
 
+    private val usage get() = (application as App).usage
+
+    /** Se acabó el tiempo viendo el vídeo: termina si queda poco; si no, se pausa y sale. */
+    private val onTimeUp: () -> Unit = {
+        player?.let { p ->
+            val left = if (p.duration == C.TIME_UNSET) Long.MAX_VALUE else p.duration - p.currentPosition
+            if (!UsageBudget.letVideoFinish(left)) {
+                p.pause()
+                finish() // el launcher muestra la pantalla de «se acabó»
+            }
+        }
+    }
+
     override fun onStart() {
         super.onStart()
+        if (UsageTimer.isExhausted(this)) {
+            finish()
+            return
+        }
+        usage.addListener(onTimeUp)
         val path = intent.getStringExtra(EXTRA_PATH)!!
         player = ExoPlayer.Builder(this).build().also { p ->
             binding.playerView.player = p
@@ -64,6 +86,7 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        usage.removeListener(onTimeUp)
         player?.let { resume.set(videoId, it.currentPosition) }
         player?.release()
         player = null

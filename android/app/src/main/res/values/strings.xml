@@ -25,4 +25,8 @@
     <string name="remove_owner_confirm">Quitar</string>
     <string name="remove_owner_done">Modo administrador quitado</string>
     <string name="remove_owner_failed">No se pudo quitar el modo administrador</string>
+    <string name="time_up">Se acabó el tiempo</string>
+    <string name="usage_set">Tiempo de uso</string>
+    <string name="usage_minutes">%1$d min</string>
+    <string name="usage_no_limit">Sin límite</string>
 </resources>

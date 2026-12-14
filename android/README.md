@@ -130,6 +130,9 @@ Instala la versión de Netflix compatible con Android 6 (ver *Limitaciones conoc
 
 ### Uso diario de los padres
 
+- **Tiempo de uso** (menú de padres): 30, 60 o 90 minutos, o sin límite. Cada vez que se elige, empieza a contar de cero. Cuenta con la pantalla encendida y la tablet bloqueada, también en Netflix. Al acabarse:
+  - Si queda poco del vídeo en curso (15 minutos como mucho), se deja terminar; si no, se pausa.
+  - Sale una luna con «Se acabó el tiempo» que solo se quita desde el menú de padres, eligiendo otro tiempo o *Sin límite*.
 - **Desactivar bloqueo** (menú de padres) libera la tablet durante 15 minutos o hasta reiniciarla, y muestra **Abrir Ajustes**. **Bloquear** vuelve a bloquearla al momento.
 - Para actualizar la app, sube `versionCode` en `app/build.gradle.kts`, compila en release con el mismo keystore e instala encima: `adb install -r app/build/outputs/apk/release/app-release.apk`. Con otra clave (por ejemplo, el APK de depuración) la instalación falla con `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, y la app no se puede desinstalar mientras sea propietaria del dispositivo.
 - Si la tablet tiene instalada una versión de depuración (instalaciones anteriores a la firma de release), para pasar a release hay que quitar el modo propietario (ver abajo), desinstalar y repetir los pasos 4 a 6. El paso 5 exige que la tablet no tenga cuentas.
@@ -154,6 +157,7 @@ Si la app no abre o no recuerdas el PIN, la única alternativa es restablecer de
 | `launcher/ThumbnailLoader.kt` | Miniaturas decodificadas en segundo plano, reducidas y con caché en memoria |
 | `player/PlayerActivity.kt` | Reproductor Media3 con reanudación y límite de volumen |
 | `sync/SyncWorker.kt` | Sincronización con el servidor solo con la Wi-Fi de casa y cargando |
+| `usage/` | Tiempo de uso: límite y consumo (`UsageTimer`), recuento con la pantalla encendida (`UsageTracker`, arrancado en `App`) |
 | `sync/SyncStatus.kt` | Resultado de la última sincronización para el menú de padres |
 | `sync/CatalogSync.kt` | Aplica el catálogo remoto elemento a elemento: un fallo no frena al resto |
 | `data/Catalog.kt` | Catálogo local y carpeta de vídeos en la microSD |

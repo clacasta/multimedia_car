@@ -13,6 +13,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import com.clacasta.multimediacar.App
 import com.clacasta.multimediacar.R
 import com.clacasta.multimediacar.admin.Kiosk
 import com.clacasta.multimediacar.admin.UnlockState
@@ -20,6 +21,8 @@ import com.clacasta.multimediacar.data.Catalog
 import com.clacasta.multimediacar.data.ParentPrefs
 import com.clacasta.multimediacar.databinding.ActivityParentBinding
 import com.clacasta.multimediacar.sync.SyncStatus
+import com.clacasta.multimediacar.usage.UsageBudget
+import com.clacasta.multimediacar.usage.UsageTimer
 import com.clacasta.multimediacar.sync.SyncWorker
 import java.text.DateFormat
 import java.util.Date
@@ -95,6 +98,8 @@ class ParentActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_SETTINGS))
         }
         binding.changePin.setOnClickListener { askNewPin() }
+        binding.setUsage.setOnClickListener { askUsageLimit() }
+        showUsage()
         binding.removeOwner.visibility = if (Kiosk.isDeviceOwner(this)) View.VISIBLE else View.GONE
         binding.removeOwner.setOnClickListener { confirmRemoveOwner() }
         binding.close.setOnClickListener { finish() }
@@ -114,6 +119,38 @@ class ParentActivity : AppCompatActivity() {
         val format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
         binding.syncStatus.text = SyncStatus.describe(SyncStatus.load(this)) { format.format(Date(it)) }
         binding.freeSpace.text = SyncStatus.describeFreeSpace(Catalog.mediaDir(this).usableSpace)
+    }
+
+    // Si el tiempo se acaba con el menú abierto, no se salta al launcher: solo se actualiza
+    private val onTimeUp: () -> Unit = { if (binding.root.visibility == View.VISIBLE) showUsage() }
+
+    override fun onStart() {
+        super.onStart()
+        (application as App).usage.addListener(onTimeUp)
+    }
+
+    override fun onStop() {
+        (application as App).usage.removeListener(onTimeUp)
+        super.onStop()
+    }
+
+    private fun showUsage() {
+        binding.usageStatus.text = UsageBudget.describe(UsageTimer.load(this))
+    }
+
+    /** Fijar un límite empieza a contar de cero; también sirve para quitar el «se acabó». */
+    private fun askUsageLimit() {
+        val minutes = UsageBudget.CHOICES_MIN
+        val labels = minutes.map { getString(R.string.usage_minutes, it) } + getString(R.string.usage_no_limit)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.usage_set)
+            .setItems(labels.toTypedArray()) { _, which ->
+                val limitMs = minutes.getOrNull(which)?.let { it * 60_000L } ?: 0L
+                UsageTimer.setLimit(this, limitMs)
+                showUsage()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun askNewPin() {

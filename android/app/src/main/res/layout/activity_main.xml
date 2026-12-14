@@ -21,6 +21,33 @@
         android:contentDescription="@string/netflix"
         android:src="@android:drawable/ic_media_play" />
 
+    <!-- «Se acabó el tiempo» (T-043): tapa todo menos la esquina del menú de padres -->
+    <LinearLayout
+        android:id="@+id/timeUp"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#101820"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="240dp"
+            android:layout_height="240dp"
+            android:contentDescription="@string/time_up"
+            android:src="@drawable/ic_time_up" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/time_up"
+            android:textColor="#FFF8E1"
+            android:textSize="28sp" />
+    </LinearLayout>
+
     <!-- Zona invisible para el menú de padres (pulsación larga) -->
     <View
         android:id="@+id/parentCorner"

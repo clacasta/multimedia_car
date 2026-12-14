@@ -3,6 +3,7 @@ package com.clacasta.multimediacar
 import android.content.Intent
 import android.os.Bundle
 import android.os.StrictMode
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import com.clacasta.multimediacar.admin.Kiosk
@@ -15,6 +16,7 @@ import com.clacasta.multimediacar.parent.ParentActivity
 import com.clacasta.multimediacar.player.PlayerActivity
 import com.clacasta.multimediacar.sync.SyncWorker
 import com.clacasta.multimediacar.ui.enterImmersive
+import com.clacasta.multimediacar.usage.UsageTimer
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -46,6 +48,7 @@ class MainActivity : AppCompatActivity() {
             targetHeight = resources.getDimensionPixelSize(R.dimen.thumbnail_height),
         )
         adapter = VideoAdapter(thumbnails) { item ->
+            if (showTimeUpIfNeeded()) return@VideoAdapter
             startActivity(
                 Intent(this, PlayerActivity::class.java)
                     .putExtra(PlayerActivity.EXTRA_ID, item.id)
@@ -70,9 +73,23 @@ class MainActivity : AppCompatActivity() {
         binding.netflixButton.setOnClickListener { openNetflix() }
     }
 
+    private val usage get() = (application as App).usage
+    private val onTimeUp: () -> Unit = { showTimeUpIfNeeded() }
+
+    override fun onStart() {
+        super.onStart()
+        usage.addListener(onTimeUp)
+    }
+
+    override fun onStop() {
+        usage.removeListener(onTimeUp)
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         enterImmersive()
+        showTimeUpIfNeeded()
         reloadCatalog()
         // Mantiene a los niños dentro de la app (lock task; sin diálogo si es device owner),
         // salvo que los padres lo hayan desactivado y aún no haya caducado
@@ -113,7 +130,16 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Bloquea el botón atrás en el launcher")
     override fun onBackPressed() = Unit
 
+    /** Muestra u oculta la pantalla de «se acabó». Devuelve true si se ha acabado el tiempo. */
+    private fun showTimeUpIfNeeded(): Boolean {
+        usage.flush()
+        val exhausted = UsageTimer.isExhausted(this)
+        binding.timeUp.visibility = if (exhausted) View.VISIBLE else View.GONE
+        return exhausted
+    }
+
     private fun openNetflix() {
+        if (showTimeUpIfNeeded()) return
         packageManager.getLaunchIntentForPackage(Kiosk.NETFLIX_PACKAGE)?.let {
             Kiosk.beforeOpeningNetflix(this)
             startActivity(it)
