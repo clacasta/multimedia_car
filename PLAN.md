@@ -351,11 +351,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** sin conexión las sesiones se acumulan y se envían después sin duplicarse · un fallo al enviarlas no cambia el resultado de la sincronización · las pausas no cuentan como tiempo visto · tests JVM.
 - *Asignada:* claude · 2026-12-14 · *Notas:* Nuevo `stats/ViewingSession.kt`: `PlayTime` cuenta solo con `isPlaying` (pausas, carga y final no cuentan, redondeado al segundo). `SessionStore` guarda las pendientes en `files/stats/sessions.json` (memoria interna, escritura atómica, sincronizado entre hilos, tope de 5000; un archivo dañado no bloquea). `StatsReporter` las envía con `POST /api/stats` en lotes de 200 y borra solo los ids de `accepted`; si un lote falla, las demás siguen pendientes. `PlayerActivity` guarda una sesión por visita (UUID, vídeo, perfil de T-069, hora de inicio y segundos) desde `onStop`, fuera del hilo principal (`App.io`). `SyncWorker` las envía tras obtener el catálogo, y un fallo solo va al log. Tests JVM: 10 en `StatsTest` (pausas, almacén, contrato, aceptadas parciales, error 422, lotes, sin sesiones); 74 en total. Probado contra el servidor real en local: acepta el lote, reenviar el mismo no duplica (15 min en `GET /api/stats` antes y después) y agrupa por vídeo y perfil. En emulador API 23: una visita de unos 20 s sin pausar guarda unos 18–22 s, y una con pausa a los 2,6 s y 17 s en el reproductor guarda 1 s (truncado; luego cambiado a redondeo). El aviso `onIsPlayingChanged` llega con algo de retraso al empezar en el emulador. No probado el envío desde el emulador (sin Wi-Fi).
 
-#### [ ] T-054 · Reproducción aleatoria y en cadena
+#### [~] T-054 · Reproducción aleatoria y en cadena
 - **Prioridad:** P3 · **Depende de:** T-050 · **Archivos:** `PlayerActivity.kt`, `MainActivity.kt`
 - Botón para reproducir una lista aleatoria de una categoría, encadenando vídeos con `ExoPlayer` (playlist).
 - **Criterios:** al terminar un vídeo empieza el siguiente · respeta el temporizador de T-043 si está hecho.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 ---
 
