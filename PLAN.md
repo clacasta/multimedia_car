@@ -306,10 +306,18 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** cada niño solo ve sus vídeos · el progreso de reanudación es independiente por perfil · los catálogos antiguos sin `profiles` siguen funcionando.
 - *Asignada:* — · *Notas:* —
 
-#### [ ] T-052 · La tablet informa al servidor
-- **Prioridad:** P3 · **Depende de:** T-033 · **Archivos:** `main.py`, `panel/index.html`, `SyncWorker.kt`
-- Al sincronizar, la tablet envía `POST /api/device` con espacio libre, vídeos presentes y fecha. El panel lo muestra («Espacio libre en la tablet», como promete el README).
-- **Criterios:** el panel muestra los datos de la última sincronización y avisa si el catálogo no cabe.
+#### [ ] T-052 · La tablet informa al servidor (parte servidor)
+- **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py`, `config.py`, `panel/index.html`, tests
+- Endpoint `POST /api/device` (protegido con `X-Token`) que guarda el último informe de la tablet en `DATA_DIR/device.json`, y `GET /api/device` que lo devuelve (o `null` si no hay). Contrato del cuerpo JSON (lo usará T-068, no cambiarlo sin actualizar ambas tareas):
+  `{"free_bytes": int, "total_bytes": int, "items": [ids presentes], "last_sync": "ISO-8601", "result": "completa|parcial|error|sin_wifi_casa", "app_version": str}`
+- El panel muestra «Tablet: X GB libres de Y · N vídeos · última sincronización <fecha> (<resultado>)» y avisa si los elementos del catálogo que la tablet aún no tiene ocupan más que `free_bytes`.
+- **Criterios:** un cuerpo válido devuelve 200 y se persiste tras reiniciar · uno inválido devuelve 422 · sin token correcto 401 · el panel muestra los datos y el aviso «no cabe» · tests con `TestClient`.
+- *Asignada:* — · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-068.
+
+#### [ ] T-068 · La tablet informa al servidor (parte app)
+- **Prioridad:** P3 · **Depende de:** T-033, T-052 · **Archivos:** `android/.../sync/SyncWorker.kt` · **Origen:** T-052
+- Al terminar cada sincronización (también si es parcial o con error, siempre que haya conexión con el servidor), enviar `POST /api/device` con el contrato definido en T-052, usando el espacio libre y el resultado que ya calcula T-033. Un fallo al enviar el informe no cambia el resultado de la sincronización.
+- **Criterios:** tras sincronizar, `GET /api/device` en el servidor devuelve los datos de la tablet · el panel los muestra · si el servidor no tiene el endpoint (404), la sincronización sigue siendo correcta · test JVM del cuerpo JSON.
 - *Asignada:* — · *Notas:* —
 
 #### [ ] T-053 · Estadísticas de uso
@@ -343,6 +351,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-052, T-068 | orquestador | T-052 dividida: parte servidor (T-052, sin dependencias) y parte app (T-068, depende de T-033 y T-052), con contrato JSON común. |
 | 2026-12-14 | T-059 | claude | Hecha: reducción de fotogramas con cadencia uniforme (50→25, 59,94→29,97…). |
 | 2026-12-14 | T-060 | claude | Hecha: HOME fijada por política de *device owner*, probada en emulador. |
 | 2026-12-14 | T-062 | claude | Hecha: permiso de ubicación concedido por la propia app como *device owner*. |
