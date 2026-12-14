@@ -1,6 +1,7 @@
 package com.clacasta.multimediacar.parent
 
 import android.content.Intent
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
@@ -18,7 +19,11 @@ import com.clacasta.multimediacar.admin.UnlockState
 import com.clacasta.multimediacar.data.Catalog
 import com.clacasta.multimediacar.data.ParentPrefs
 import com.clacasta.multimediacar.databinding.ActivityParentBinding
+import com.clacasta.multimediacar.sync.SyncStatus
 import com.clacasta.multimediacar.sync.SyncWorker
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
 
 /** Menú de padres protegido con PIN: sincronizar ahora, ver espacio y salir del modo bloqueo. */
 class ParentActivity : AppCompatActivity() {
@@ -66,7 +71,11 @@ class ParentActivity : AppCompatActivity() {
         binding.root.visibility = View.VISIBLE
         val items = Catalog.localItems(this)
         val gb = items.sumOf { it.size } / 1e9
-        binding.info.text = "%d vídeos · %.2f GB".format(items.size, gb)
+        val videos = if (items.size == 1) "1 vídeo" else "${items.size} vídeos"
+        binding.info.text = "%s · %.1f GB".format(Locale("es", "ES"), videos, gb)
+        showSyncStatus()
+        // Se actualiza solo al acabar una sincronización con el menú abierto
+        SyncStatus.prefs(this).registerOnSharedPreferenceChangeListener(syncListener)
 
         binding.syncNow.setOnClickListener {
             WorkManager.getInstance(this).enqueue(OneTimeWorkRequestBuilder<SyncWorker>().build())
@@ -90,6 +99,21 @@ class ParentActivity : AppCompatActivity() {
         binding.removeOwner.setOnClickListener { confirmRemoveOwner() }
         binding.close.setOnClickListener { finish() }
         showLockStatus()
+    }
+
+    private val syncListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        runOnUiThread { showSyncStatus() }
+    }
+
+    override fun onDestroy() {
+        SyncStatus.prefs(this).unregisterOnSharedPreferenceChangeListener(syncListener)
+        super.onDestroy()
+    }
+
+    private fun showSyncStatus() {
+        val format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+        binding.syncStatus.text = SyncStatus.describe(SyncStatus.load(this)) { format.format(Date(it)) }
+        binding.freeSpace.text = SyncStatus.describeFreeSpace(Catalog.mediaDir(this).usableSpace)
     }
 
     private fun askNewPin() {

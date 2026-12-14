@@ -41,7 +41,10 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         // Se borra aunque no se esté en la Wi-Fi de casa: así no ocupa la microSD hasta volver.
         CatalogSync.removePartials(dir).takeIf { it > 0 }
             ?.let { Log.i(TAG, "Borradas $it descargas a medias") }
-        if (!onHomeWifi()) return Result.success()
+        when {
+            BuildConfig.HOME_WIFI_SSID.isEmpty() -> return finish(SyncStatus.Kind.NOT_CONFIGURED)
+            !onHomeWifi() -> return finish(SyncStatus.Kind.NOT_HOME_WIFI)
+        }
         val outcome = try {
             val json = get("/api/catalog").use { it.body!!.string() }
             CatalogSync(dir, ::fetch).apply(json)
@@ -50,19 +53,26 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         } catch (e: Exception) {
             // Sin catálogo (servidor caído, JSON ilegible…) no se toca nada de lo local.
             Log.w(TAG, "No se pudo obtener el catálogo", e)
-            return Result.retry()
+            return finish(SyncStatus.Kind.ERROR, Result.retry())
         }
 
         try {
             writeAtomically(Catalog.catalogFile(applicationContext), outcome.catalogJson)
         } catch (e: Exception) {
             Log.w(TAG, "No se pudo guardar el catálogo", e)
-            return Result.retry()
+            return finish(SyncStatus.Kind.ERROR, Result.retry())
         }
         outcome.failed.forEach { (id, reason) -> Log.w(TAG, "Elemento $id no sincronizado: $reason") }
         Log.i(TAG, "Sincronización: ${outcome.complete.size} completos, ${outcome.failed.size} con error")
+        SyncStatus.fromOutcome(System.currentTimeMillis(), outcome).save(applicationContext)
         // Los fallos parciales no piden retry: la sincronización periódica los vuelve a intentar.
         return Result.success()
+    }
+
+    /** Guarda el estado para el menú de padres y devuelve [result]. */
+    private fun finish(kind: SyncStatus.Kind, result: Result = Result.success()): Result {
+        SyncStatus(System.currentTimeMillis(), kind).save(applicationContext)
+        return result
     }
 
     private fun writeAtomically(target: File, text: String) {
@@ -75,7 +85,6 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     }
 
     private fun onHomeWifi(): Boolean {
-        if (BuildConfig.HOME_WIFI_SSID.isEmpty()) return false // sin configurar: no sincroniza
         val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         val ssid = wifi.connectionInfo?.ssid?.trim('"') ?: return false
         return ssid == BuildConfig.HOME_WIFI_SSID

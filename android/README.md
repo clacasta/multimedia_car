@@ -123,7 +123,7 @@ Instala la versión de Netflix compatible con Android 6 (ver *Limitaciones conoc
 - Al encender o despertar la tablet no sale la pantalla de bloqueo de Android, y no hay forma de añadir usuarios ni invitados. No configures PIN ni patrón de pantalla: con uno la pantalla de bloqueo no se puede desactivar.
 - El botón rojo abre Netflix y, al volver con Atrás, se sigue en la app.
 - Menú de padres (pulsación larga en la esquina superior derecha, PIN de `PARENT_PIN`): cambia el PIN con **Cambiar PIN**.
-- Con la tablet cargando y en la Wi-Fi de casa, **Sincronizar ahora** descarga los vídeos.
+- Con la tablet cargando y en la Wi-Fi de casa, **Sincronizar ahora** descarga los vídeos. Al acabar, el menú muestra «Última sincronización: <fecha> · completa» (o parcial, error, sin Wi-Fi de casa) y el espacio libre.
 
 ### Uso diario de los padres
 

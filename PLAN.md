@@ -213,11 +213,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** tras interrumpir una descarga y volver a sincronizar, no queda ningún `.part`.
 - *Asignada:* claude · 2026-12-14 · *Notas:* `CatalogSync.removePartials(dir)` borra los `.part` y `.tmp` de la carpeta de vídeos. `SyncWorker` lo llama al empezar cada pasada, antes de comprobar la Wi-Fi de casa, para no ocupar la microSD hasta volver a casa. Además, `fetch` borra su `.part` si la descarga falla. Tests JVM: 2 nuevos en `CatalogSyncTest` (10 en total). Probado en emulador API 23 con un `.part` y un `.tmp` puestos a mano: «Sincronizar ahora» los borra (`Borradas 2 descargas a medias`) y deja intactos el catálogo y los vídeos. No probado con una descarga real cortada (no hay servidor en marcha).
 
-#### [~] T-033 · Estado de la sincronización en el menú de padres
+#### [x] T-033 · Estado de la sincronización en el menú de padres
 - **Prioridad:** P2 · **Depende de:** T-030 · **Archivos:** `SyncWorker.kt`, `parent/ParentActivity.kt`, `activity_parent.xml`
 - Guardar fecha y resultado de la última sincronización (completa, parcial, error, sin Wi-Fi de casa) y mostrarlo junto con el espacio libre de la microSD.
 - **Criterios:** el menú muestra «Última sincronización: <fecha> · <resultado>» y el espacio libre en GB.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* Nuevo `sync/SyncStatus.kt`: fecha y resultado de la última pasada en las preferencias `sync` (completa, parcial con cuántos faltan y cuántos no caben, error, sin Wi-Fi de casa y Wi-Fi de casa sin configurar). `SyncWorker` lo guarda en cada salida; el error se guarda también cuando se pide `retry`. El menú de padres muestra «Última sincronización: <fecha> · <resultado>» («nunca» si no ha habido ninguna) y «Espacio libre: X GB» de la carpeta de vídeos, y se actualiza solo si acaba una sincronización con el menú abierto. También corregido el resumen (singular y coma decimal). Tests JVM: 6 en `SyncStatusTest` (36 en total). Probado en emulador API 23: «nunca», y tras «Sincronizar ahora» pasa sin cerrar el menú a «Wi-Fi de casa sin configurar» (la compilación de prueba no tiene SSID); el estado se mantiene tras matar la app. Los estados completa, parcial y error solo están probados en los tests JVM: sin servidor ni Wi-Fi en el emulador.
 
 ### Fase 4 — Launcher, bloqueo y menú de padres
 
@@ -370,6 +370,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-033 | claude | Hecha: estado de la última sincronización y espacio libre en el menú de padres, probado en emulador. |
 | 2026-12-14 | T-032 | claude | Hecha: se borran las descargas a medias al empezar cada sincronización, probado en emulador. |
 | 2026-12-14 | T-063 | claude | Hecha: firma de release desde local.properties y guía con el APK de release; release minificado probado en emulador. |
 | 2026-12-14 | T-067 | claude | Hecha: sin usuarios nuevos ni pantalla de bloqueo del sistema, probado en emulador; falta la tablet. |
