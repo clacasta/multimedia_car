@@ -300,11 +300,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 
 ### Fase 5 — Panel web y extras
 
-#### [ ] T-050 · Categorías en el launcher
+#### [~] T-050 · Categorías en el launcher
 - **Prioridad:** P2 · **Depende de:** T-021 · **Archivos:** `MainActivity.kt`, layouts
 - Pestañas o filas por categoría con iconos grandes (sin texto, pensado para niños que no leen). La categoría ya llega en el catálogo.
 - **Criterios:** al tocar una categoría solo se ven sus vídeos · con una sola categoría no se muestra el selector.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [x] T-051 · Perfiles por niño (parte servidor y panel)
 - **Prioridad:** P3 · **Depende de:** T-015 · **Archivos:** `server/mediaserver/app/catalog.py`, `main.py`, `panel/index.html`, tests
