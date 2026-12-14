@@ -25,6 +25,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * 2. Descarga los vídeos y miniaturas nuevos (primero a .part, luego renombra). Un elemento que
  *    falla no frena a los demás: se omite del catálogo local y se reintenta en la próxima pasada.
  * 3. Guarda el catálogo con los elementos completos y borra lo que ya no está en el remoto.
+ * 4. Guarda el resultado para el menú de padres e informa al servidor (`POST /api/device`).
  *
  * La lógica por elemento está en [CatalogSync].
  */
@@ -53,26 +54,59 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         } catch (e: Exception) {
             // Sin catálogo (servidor caído, JSON ilegible…) no se toca nada de lo local.
             Log.w(TAG, "No se pudo obtener el catálogo", e)
-            return finish(SyncStatus.Kind.ERROR, Result.retry())
+            return finish(SyncStatus.Kind.ERROR, Result.retry(), report = true)
         }
 
         try {
             writeAtomically(Catalog.catalogFile(applicationContext), outcome.catalogJson)
         } catch (e: Exception) {
             Log.w(TAG, "No se pudo guardar el catálogo", e)
-            return finish(SyncStatus.Kind.ERROR, Result.retry())
+            return finish(SyncStatus.Kind.ERROR, Result.retry(), report = true)
         }
         outcome.failed.forEach { (id, reason) -> Log.w(TAG, "Elemento $id no sincronizado: $reason") }
         Log.i(TAG, "Sincronización: ${outcome.complete.size} completos, ${outcome.failed.size} con error")
-        SyncStatus.fromOutcome(System.currentTimeMillis(), outcome).save(applicationContext)
+        val status = SyncStatus.fromOutcome(System.currentTimeMillis(), outcome)
+        status.save(applicationContext)
+        sendReport(status, outcome.complete)
         // Los fallos parciales no piden retry: la sincronización periódica los vuelve a intentar.
         return Result.success()
     }
 
-    /** Guarda el estado para el menú de padres y devuelve [result]. */
-    private fun finish(kind: SyncStatus.Kind, result: Result = Result.success()): Result {
-        SyncStatus(System.currentTimeMillis(), kind).save(applicationContext)
+    /**
+     * Guarda el estado para el menú de padres y devuelve [result]. Con [report], también se
+     * informa al servidor (si hubo conexión con él puede que lo reciba).
+     */
+    private fun finish(kind: SyncStatus.Kind, result: Result = Result.success(), report: Boolean = false): Result {
+        val status = SyncStatus(System.currentTimeMillis(), kind)
+        status.save(applicationContext)
+        if (report) {
+            val local = runCatching { Catalog.localItems(applicationContext).map { it.id } }.getOrDefault(emptyList())
+            sendReport(status, local)
+        }
         return result
+    }
+
+    /** Informa al servidor (T-068). Un fallo aquí nunca cambia el resultado de la sincronización. */
+    private fun sendReport(status: SyncStatus, items: List<String>) {
+        val result = DeviceReport.resultFor(status.kind) ?: return
+        val dir = Catalog.mediaDir(applicationContext)
+        val report = DeviceReport(
+            freeBytes = dir.usableSpace,
+            totalBytes = dir.totalSpace,
+            items = items,
+            lastSyncMs = status.timeMs,
+            result = result,
+            appVersion = BuildConfig.VERSION_NAME,
+        )
+        try {
+            if (!DeviceReporter.post(http, BuildConfig.SERVER_URL, BuildConfig.API_TOKEN, report)) {
+                Log.w(TAG, "El servidor no aceptó el informe de la tablet")
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudo enviar el informe de la tablet", e)
+        }
     }
 
     private fun writeAtomically(target: File, text: String) {

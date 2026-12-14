@@ -330,11 +330,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** un cuerpo válido devuelve 200 y se persiste tras reiniciar · uno inválido devuelve 422 · sin token correcto 401 · el panel muestra los datos y el aviso «no cabe» · tests con `TestClient`.
 - *Asignada:* claude · 2026-12-14 · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-068. Hecha: `POST /api/device` (con `X-Token`) valida el cuerpo con el modelo `DeviceReport` (contrato exacto de la tarea: bytes ≥ 0, `last_sync` ISO-8601, `result` entre los 4 valores) y lo guarda de forma atómica en `DATA_DIR/device.json` (`DEVICE_FILE` en `config.py`); `GET /api/device` lo devuelve o `null`. El panel muestra «Tablet: X GB libres de Y · N vídeos · última sincronización <fecha> (<resultado>)» y, en rojo, «No cabe: faltan por sincronizar N vídeos (X GB)…» cuando los elementos del catálogo que la tablet no tiene suman más que `free_bytes`. Contrato documentado en `server/README.md`. 24 tests nuevos (111). Verificado: función del panel en V8 (4 casos), panel real en el navegador de Orca con y sin aviso, y persistencia reiniciando `uvicorn`.
 
-#### [~] T-068 · La tablet informa al servidor (parte app)
+#### [x] T-068 · La tablet informa al servidor (parte app)
 - **Prioridad:** P3 · **Depende de:** T-033, T-052 · **Archivos:** `android/.../sync/SyncWorker.kt` · **Origen:** T-052
 - Al terminar cada sincronización (también si es parcial o con error, siempre que haya conexión con el servidor), enviar `POST /api/device` con el contrato definido en T-052, usando el espacio libre y el resultado que ya calcula T-033. Un fallo al enviar el informe no cambia el resultado de la sincronización.
 - **Criterios:** tras sincronizar, `GET /api/device` en el servidor devuelve los datos de la tablet · el panel los muestra · si el servidor no tiene el endpoint (404), la sincronización sigue siendo correcta · test JVM del cuerpo JSON.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* Nuevo `sync/DeviceReport.kt`: `DeviceReport` forma el JSON del contrato de T-052 y `DeviceReporter` lo envía con `POST /api/device` y el token. La fecha va en ISO-8601 con desfase, formada a mano porque `XXX` no existe en API 23. `SyncWorker` lo envía al acabar con resultado completa o parcial (con los vídeos completos) y con error (con los vídeos locales), junto al espacio libre y total de la carpeta de vídeos y `VERSION_NAME`. Sin Wi-Fi de casa o sin configurar no se envía, porque no hay conexión con el servidor. Un fallo o un 404 solo se registran en el log y no cambian el resultado. Tests JVM: 5 en `DeviceReportTest` (cuerpo, fechas con varias zonas, valores de `result`, petición con `MockWebServer` y 404); 55 en total; nueva dependencia de test `mockwebserver` 4.12.0. Probado contra el servidor real ejecutado en local (venv, `uvicorn`) con `DeviceReporter` desde la JVM: acepta completa, parcial, error y sin_wifi_casa (200), rechaza un token incorrecto (401), una ruta inexistente devuelve false sin excepción, y `GET /api/device` devuelve lo enviado. No se ha probado la sincronización completa desde el emulador (sin Wi-Fi) ni se ha mirado el panel en el navegador.
 
 #### [x] T-053 · Estadísticas de uso (parte servidor y panel)
 - **Prioridad:** P3 · **Depende de:** T-052 · **Archivos:** `server/mediaserver/app/main.py`, almacenamiento en `DATA_DIR`, `panel/index.html`, tests
@@ -376,6 +376,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-068 | claude | Hecha: la tablet envía el informe tras sincronizar; probado contra el servidor real en local. |
 | 2026-12-14 | T-050 | claude | Hecha: pestañas de categoría con iconos en el launcher, probado en emulador. |
 | 2026-12-14 | T-071 | claude | Hecha: un vídeo terminado vuelve a empezar desde el principio, probado en emulador. |
 | 2026-12-14 | T-043 | claude | Hecha: temporizador de uso con pantalla de «se acabó» que solo quita el PIN, probado en emulador; creada T-071. |

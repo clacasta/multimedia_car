@@ -91,4 +91,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // org.json real: el de android.jar solo tiene stubs en los tests JVM
     testImplementation("org.json:json:20240303")
+    // Servidor HTTP falso para probar las peticiones al servidor casero
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }
