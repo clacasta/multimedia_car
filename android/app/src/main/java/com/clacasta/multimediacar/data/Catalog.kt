@@ -11,6 +11,8 @@ data class VideoItem(
     val videoPath: String,
     val thumbPath: String,
     val size: Long,
+    /** Perfiles que lo ven (T-069); vacío = todos. */
+    val profiles: List<String> = emptyList(),
 )
 
 /** Catálogo guardado en la tablet: el último JSON descargado del servidor. */
@@ -46,7 +48,15 @@ object Catalog {
                 videoPath = video.absolutePath,
                 thumbPath = thumb.absolutePath,
                 size = video.length(),
+                profiles = Profiles.itemProfiles(o),
             )
         }
+    }
+
+    /** Perfiles del catálogo local (T-069). */
+    fun localProfiles(context: Context): List<Profile> {
+        val file = catalogFile(context)
+        if (!file.exists()) return emptyList()
+        return Profiles.parse(JSONObject(file.readText()), mediaDir(context))
     }
 }

@@ -1,6 +1,9 @@
 package com.clacasta.multimediacar
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.StrictMode
 import android.view.View
@@ -8,10 +11,14 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
 import androidx.recyclerview.widget.GridLayoutManager
 import com.clacasta.multimediacar.admin.Kiosk
 import com.clacasta.multimediacar.admin.UnlockState
 import com.clacasta.multimediacar.data.Catalog
+import com.clacasta.multimediacar.data.Profile
+import com.clacasta.multimediacar.data.ProfileState
+import com.clacasta.multimediacar.data.Profiles
 import com.clacasta.multimediacar.data.VideoItem
 import com.clacasta.multimediacar.databinding.ActivityMainBinding
 import com.clacasta.multimediacar.launcher.Categories
@@ -34,6 +41,10 @@ class MainActivity : AppCompatActivity() {
     /** Catálogo completo y pestaña de categoría elegida ([Categories.ALL] = todos). */
     private var allItems: List<VideoItem> = emptyList()
     private var category = Categories.ALL
+    /** Perfiles del catálogo y el elegido (null = sin filtro: 0 o 1 perfil, o aún sin elegir). */
+    private var profiles: List<Profile> = emptyList()
+    private var profileId: String? = null
+    private var shownProfiles: List<Profile>? = null
     private var shownTabs: List<String> = emptyList()
 
     /** Lee el catálogo de la microSD fuera del hilo principal. */
@@ -64,6 +75,7 @@ class MainActivity : AppCompatActivity() {
                 Intent(this, PlayerActivity::class.java)
                     .putExtra(PlayerActivity.EXTRA_ID, item.id)
                     .putExtra(PlayerActivity.EXTRA_PATH, item.videoPath)
+                    .putExtra(PlayerActivity.EXTRA_PROFILE, profileId)
             )
         }
         binding.grid.adapter = adapter
@@ -127,10 +139,20 @@ class MainActivity : AppCompatActivity() {
     /** Vuelve a leer el catálogo (puede haber cambiado tras sincronizar) y actualiza la lista. */
     private fun reloadCatalog() {
         io.execute {
-            val items = runCatching { Catalog.localItems(applicationContext) }.getOrDefault(emptyList())
+            val app = applicationContext
+            val items = runCatching { Catalog.localItems(app) }.getOrDefault(emptyList())
+            val loadedProfiles = runCatching { Catalog.localProfiles(app) }.getOrDefault(emptyList())
+            val saved = ProfileState.savedId(app)
+            // Fotos pequeñas (256×256): se leen aquí, fuera del hilo principal
+            val photos = loadedProfiles.associate { p ->
+                p.id to p.photo?.takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
+            }
             runOnUiThread {
                 if (!isDestroyed) {
                     allItems = items
+                    profiles = loadedProfiles
+                    profileId = Profiles.current(loadedProfiles, saved)
+                    showProfilePicker(photos)
                     showCategories()
                 }
             }
@@ -142,9 +164,47 @@ class MainActivity : AppCompatActivity() {
         outState.putString(STATE_CATEGORY, category)
     }
 
+    /** Con 2 o más perfiles y ninguno elegido, tapa el launcher con las fotos para elegir. */
+    private fun showProfilePicker(photos: Map<String, Bitmap?>) {
+        val needed = profiles.size >= 2 && profileId == null
+        binding.profilePicker.visibility = if (needed) View.VISIBLE else View.GONE
+        if (!needed || profiles == shownProfiles) return
+        shownProfiles = profiles
+        binding.profileRow.removeAllViews()
+        profiles.forEach { binding.profileRow.addView(profileTile(it, photos[it.id])) }
+    }
+
+    private fun profileTile(profile: Profile, photo: Bitmap?) = ImageView(this).apply {
+        val size = resources.getDimensionPixelSize(R.dimen.profile_photo)
+        layoutParams = LinearLayout.LayoutParams(size, size).apply {
+            val m = size / 6
+            setMargins(m, m, m, m)
+        }
+        contentDescription = profile.name
+        if (photo != null) {
+            setImageDrawable(RoundedBitmapDrawableFactory.create(resources, photo).apply { isCircular = true })
+        } else {
+            // Sin foto: silueta sobre un círculo de color fijo para cada perfil
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Categories.color(profile.id))
+            }
+            val pad = size / 5
+            setPadding(pad, pad, pad, pad)
+            setImageResource(R.drawable.ic_profile)
+        }
+        setOnClickListener {
+            ProfileState.set(this@MainActivity, profile.id)
+            profileId = profile.id
+            binding.profilePicker.visibility = View.GONE
+            showCategories(scrollToTop = true)
+        }
+    }
+
     /** Pinta las pestañas (solo si han cambiado) y la cuadrícula de la categoría elegida. */
     private fun showCategories(scrollToTop: Boolean = false) {
-        val tabs = Categories.tabs(allItems)
+        val visible = Profiles.filter(allItems, profileId)
+        val tabs = Categories.tabs(visible)
         category = Categories.keepSelection(tabs, category)
         if (tabs != shownTabs) {
             shownTabs = tabs
@@ -155,7 +215,7 @@ class MainActivity : AppCompatActivity() {
         for (i in 0 until binding.categoryBar.childCount) {
             binding.categoryBar.getChildAt(i).isSelected = tabs.getOrNull(i) == category
         }
-        adapter.submitList(Categories.filter(allItems, category)) {
+        adapter.submitList(Categories.filter(visible, category)) {
             // Al cambiar de categoría se empieza arriba; al volver de un vídeo, donde se estaba
             if (scrollToTop) binding.grid.scrollToPosition(0)
         }

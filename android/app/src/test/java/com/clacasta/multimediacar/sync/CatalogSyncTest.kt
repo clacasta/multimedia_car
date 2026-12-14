@@ -169,6 +169,64 @@ class CatalogSyncTest {
         assertTrue(File(dir, "a.mp4").exists())
     }
 
+    private fun withProfiles(version: Int, vararg profiles: Pair<String, String?>) =
+        """{"version":$version,"profiles":[${profiles.joinToString(",") { (id, photo) ->
+            """{"id":"$id","name":"$id","photo":${photo?.let { "\"$it\"" } ?: "null"}}"""
+        }}],"items":[${item("a")}]}"""
+
+    @Test
+    fun `se bajan las fotos de perfil y se borran las que sobran`() {
+        val dir = tmp.newFolder()
+        val photos = File(dir, "profiles").apply { mkdirs() }
+        File(photos, "viejo.jpg").writeText("x")
+        val server = FakeServer()
+
+        val out = CatalogSync(dir, server::download).apply(
+            withProfiles(1, "L" to "/profiles/L.jpg", "P" to null, "../x" to "/profiles/x.jpg")
+        )
+
+        assertEquals("/profiles/L.jpg", File(photos, "L.jpg").readText())
+        assertFalse(File(photos, "P.jpg").exists())
+        assertFalse(File(photos, "viejo.jpg").exists())
+        assertFalse(File(dir, "x.jpg").exists())
+        assertTrue(out.photoFailures.isEmpty())
+        assertEquals(listOf("a"), ids(out.catalogJson))
+    }
+
+    @Test
+    fun `la foto se vuelve a bajar solo si cambia la version`() {
+        val dir = tmp.newFolder()
+        val photo = File(File(dir, "profiles").apply { mkdirs() }, "L.jpg")
+        photo.writeText("antigua")
+        File(dir, "a.mp4").writeText("v"); File(dir, "a.jpg").writeText("t")
+
+        val same = FakeServer()
+        CatalogSync(dir, same::download, previousVersion = 1).apply(withProfiles(1, "L" to "/profiles/L.jpg"))
+        assertEquals("antigua", photo.readText())
+        assertTrue(same.calls.isEmpty())
+
+        val changed = FakeServer()
+        CatalogSync(dir, changed::download, previousVersion = 1).apply(withProfiles(2, "L" to "/profiles/L.jpg"))
+        assertEquals("/profiles/L.jpg", photo.readText())
+        assertEquals(listOf("/profiles/L.jpg"), changed.calls)
+    }
+
+    @Test
+    fun `si falla la foto se conserva la anterior y el video sigue`() {
+        val dir = tmp.newFolder()
+        val photo = File(File(dir, "profiles").apply { mkdirs() }, "L.jpg")
+        photo.writeText("antigua")
+        val server = FakeServer(failing = setOf("/profiles/L.jpg"))
+
+        val out = CatalogSync(dir, server::download, previousVersion = 1).apply(withProfiles(2, "L" to "/profiles/L.jpg"))
+
+        assertEquals("antigua", photo.readText())
+        assertEquals(setOf("L"), out.photoFailures.keys)
+        assertTrue(out.failed.isEmpty())
+        assertEquals(listOf("a"), ids(out.catalogJson))
+        assertFalse(File(photo.parentFile, "L.jpg.new").exists())
+    }
+
     @Test(expected = Exception::class)
     fun `un catalogo ilegible lanza excepcion`() {
         CatalogSync(tmp.root, download = { _, _ -> }).apply("<html>error</html>")

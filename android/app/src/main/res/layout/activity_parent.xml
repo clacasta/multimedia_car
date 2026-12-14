@@ -71,6 +71,21 @@
         android:text="@string/relock"
         android:visibility="gone" />
 
+    <TextView
+        android:id="@+id/profileStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:textSize="18sp"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/changeProfile"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/change_profile"
+        android:visibility="gone" />
+
     <Button
         android:id="@+id/changePin"
         android:layout_width="wrap_content"

@@ -9,6 +9,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.clacasta.multimediacar.App
+import com.clacasta.multimediacar.data.Profiles
 import com.clacasta.multimediacar.data.ResumeStore
 import com.clacasta.multimediacar.databinding.ActivityPlayerBinding
 import com.clacasta.multimediacar.ui.enterImmersive
@@ -25,6 +26,7 @@ class PlayerActivity : AppCompatActivity() {
     private var ended = false
     private lateinit var resume: ResumeStore
     private lateinit var videoId: String
+    private lateinit var resumeKey: String
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,6 +35,8 @@ class PlayerActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         resume = ResumeStore(this)
         videoId = intent.getStringExtra(EXTRA_ID)!!
+        // Cada perfil lleva su propio progreso (T-069)
+        resumeKey = Profiles.resumeKey(videoId, intent.getStringExtra(EXTRA_PROFILE))
     }
 
     private val usage get() = (application as App).usage
@@ -62,7 +66,7 @@ class PlayerActivity : AppCompatActivity() {
             // sistema al máximo, el sonido nunca pasa del MAX_VOLUME_RATIO de la salida.
             p.volume = MAX_VOLUME_RATIO
             p.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path))))
-            val saved = resume.get(videoId)
+            val saved = resume.get(resumeKey)
             p.seekTo(saved)
             var startChecked = false
             ended = false
@@ -80,7 +84,7 @@ class PlayerActivity : AppCompatActivity() {
                     }
                     if (state == Player.STATE_ENDED) {
                         ended = true
-                        resume.clear(videoId)
+                        resume.clear(resumeKey)
                         finish()
                     }
                 }
@@ -104,7 +108,7 @@ class PlayerActivity : AppCompatActivity() {
         super.onStop()
         usage.removeListener(onTimeUp)
         // Si ha terminado no se guarda nada: la posición sería el final y no se podría volver a ver
-        if (!ended) player?.let { resume.set(videoId, it.currentPosition) }
+        if (!ended) player?.let { resume.set(resumeKey, it.currentPosition) }
         player?.release()
         player = null
     }
@@ -112,6 +116,8 @@ class PlayerActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_ID = "id"
         const val EXTRA_PATH = "path"
+        /** Perfil elegido (T-069); ausente si no hay perfiles. */
+        const val EXTRA_PROFILE = "profile"
         /**
          * Ganancia lineal aplicada por ExoPlayer (0.0–1.0). Sustituye al antiguo `limitVolume()`,
          * que solo bajaba el volumen del sistema al abrir el vídeo y se podía volver a subir.

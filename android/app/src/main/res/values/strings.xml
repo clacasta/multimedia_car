@@ -30,4 +30,6 @@
     <string name="usage_minutes">%1$d min</string>
     <string name="usage_no_limit">Sin límite</string>
     <string name="category_all">Todos</string>
+    <string name="change_profile">Cambiar perfil</string>
+    <string name="profile_current">Perfil: %1$s</string>
 </resources>

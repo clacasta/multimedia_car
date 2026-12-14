@@ -316,11 +316,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** todo cambio sube la versión del catálogo · un catálogo antiguo sin `profiles` se carga sin error · borrar un perfil no deja ids huérfanos · tests con `TestClient`.
 - *Asignada:* claude · 2026-12-14 · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-069. Hecha: CRUD en `/api/profiles`, foto en `PUT /api/profiles/{id}/photo` (ffmpeg la recorta a JPG 256×256 en `data/profiles/`), `PUT /api/items/{id}/profiles`, `profiles` en `POST /api/requests` (se guarda en la cola SQLite, columna nueva migrada, y lo heredan los vídeos de una lista). Ids desconocidos → 422 con `unknown`. Contrato documentado en `server/README.md`. Panel: sección Perfiles (crear, renombrar, foto, borrar), casillas al añadir y en cada vídeo. 140 tests; panel probado en navegador.
 
-#### [~] T-069 · Perfiles por niño (parte app)
+#### [x] T-069 · Perfiles por niño (parte app)
 - **Prioridad:** P3 · **Depende de:** T-050, T-051 · **Archivos:** app (`MainActivity.kt`, `data/Catalog.kt`, `data/ResumeStore.kt`, `SyncWorker.kt`, layouts) · **Origen:** T-051
 - Con el contrato de T-051: sincronizar las fotos de perfil, mostrar al empezar un selector de perfil con fotos grandes (sin texto; solo si hay 2 o más perfiles) y filtrar el launcher por el perfil elegido. Cambiar de perfil desde el menú de padres.
 - **Criterios:** cada niño solo ve sus vídeos y los de «todos» · el progreso de reanudación es independiente por perfil · los catálogos antiguos sin `profiles` siguen funcionando · tests JVM del filtrado.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* Nuevo `data/Profiles.kt`. `Profiles` lee los perfiles del catálogo (contrato de T-051; uno antiguo sin `profiles` da lista vacía), filtra (cada perfil ve los suyos y los de lista vacía o sin campo) y forma la clave de reanudación por perfil (`<perfil>/<vídeo>`; sin perfiles, la de siempre). `ProfileState` guarda el elegido hasta reiniciar la tablet. `CatalogSync` baja las fotos a `media/profiles/<id>.jpg` (vía `.new`, así un fallo conserva la anterior), las vuelve a bajar si cambia `version` y borra las de perfiles que ya no existen o ya no tienen foto. Un fallo de foto no afecta a los vídeos. Launcher: con 2 o más perfiles y ninguno elegido, selector a pantalla completa con fotos redondas grandes, sin texto (silueta en un círculo de color si no hay foto). Luego aplica el filtro de perfil y después el de categorías. Menú de padres: «Perfil: <nombre>» y «Cambiar perfil», que vuelve a mostrar el selector. Tests JVM: 6 en `ProfilesTest` y 3 de fotos en `CatalogSyncTest` (64 en total). Probado en emulador API 23 con un catálogo de 2 perfiles (Lucía con foto, Pablo sin foto) y 50 vídeos: sale el selector, cada uno ve solo los suyos y los comunes, la reanudación es independiente (`L/v01=7911`, `P/v01=5088` empezando de 0), «Cambiar perfil» vuelve al selector, el perfil se mantiene al reiniciar la app y tras reiniciar la tablet se vuelve a preguntar (sigue `LOCKED`). El catálogo antiguo sin `profiles` muestra todo sin selector. La descarga de fotos solo está probada en los tests JVM (sin servidor accesible desde el emulador).
 
 #### [x] T-052 · La tablet informa al servidor (parte servidor)
 - **Prioridad:** P3 · **Depende de:** — · **Archivos:** `server/mediaserver/app/main.py`, `config.py`, `panel/index.html`, tests
@@ -376,6 +376,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-069 | claude | Hecha: perfiles en la app (selector con fotos, filtrado y reanudación por perfil), probado en emulador. |
 | 2026-12-14 | T-068 | claude | Hecha: la tablet envía el informe tras sincronizar; probado contra el servidor real en local. |
 | 2026-12-14 | T-050 | claude | Hecha: pestañas de categoría con iconos en el launcher, probado en emulador. |
 | 2026-12-14 | T-071 | claude | Hecha: un vídeo terminado vuelve a empezar desde el principio, probado en emulador. |

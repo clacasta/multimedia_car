@@ -19,6 +19,8 @@ import com.clacasta.multimediacar.admin.Kiosk
 import com.clacasta.multimediacar.admin.UnlockState
 import com.clacasta.multimediacar.data.Catalog
 import com.clacasta.multimediacar.data.ParentPrefs
+import com.clacasta.multimediacar.data.ProfileState
+import com.clacasta.multimediacar.data.Profiles
 import com.clacasta.multimediacar.databinding.ActivityParentBinding
 import com.clacasta.multimediacar.sync.SyncStatus
 import com.clacasta.multimediacar.usage.UsageBudget
@@ -99,6 +101,7 @@ class ParentActivity : AppCompatActivity() {
         }
         binding.changePin.setOnClickListener { askNewPin() }
         binding.setUsage.setOnClickListener { askUsageLimit() }
+        showProfile()
         showUsage()
         binding.removeOwner.visibility = if (Kiosk.isDeviceOwner(this)) View.VISIBLE else View.GONE
         binding.removeOwner.setOnClickListener { confirmRemoveOwner() }
@@ -132,6 +135,23 @@ class ParentActivity : AppCompatActivity() {
     override fun onStop() {
         (application as App).usage.removeListener(onTimeUp)
         super.onStop()
+    }
+
+    /** Perfil elegido y botón para cambiarlo; solo con 2 o más perfiles (T-069). */
+    private fun showProfile() {
+        val profiles = runCatching { Catalog.localProfiles(this) }.getOrDefault(emptyList())
+        val current = Profiles.current(profiles, ProfileState.savedId(this))
+        val show = profiles.size >= 2
+        binding.profileStatus.visibility = if (show) View.VISIBLE else View.GONE
+        binding.changeProfile.visibility = if (show) View.VISIBLE else View.GONE
+        binding.profileStatus.text = getString(
+            R.string.profile_current, profiles.firstOrNull { it.id == current }?.name ?: "—"
+        )
+        binding.changeProfile.setOnClickListener {
+            // El launcher vuelve a mostrar el selector al no haber perfil elegido
+            ProfileState.clear(this)
+            finish()
+        }
     }
 
     private fun showUsage() {

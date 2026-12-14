@@ -130,6 +130,7 @@ Instala la versión de Netflix compatible con Android 6 (ver *Limitaciones conoc
 
 ### Uso diario de los padres
 
+- **Perfiles** (se crean en el panel): con dos o más, al encender la tablet sale un selector con las fotos y cada niño ve sus vídeos y los que son para todos. Cada perfil guarda su propio punto de reanudación. Para cambiar de niño sin reiniciar: menú de padres ▸ **Cambiar perfil**.
 - **Tiempo de uso** (menú de padres): 30, 60 o 90 minutos, o sin límite. Cada vez que se elige, empieza a contar de cero. Cuenta con la pantalla encendida y la tablet bloqueada, también en Netflix. Al acabarse:
   - Si queda poco del vídeo en curso (15 minutos como mucho), se deja terminar; si no, se pausa.
   - Sale una luna con «Se acabó el tiempo» que solo se quita desde el menú de padres, eligiendo otro tiempo o *Sin límite*.
@@ -162,6 +163,7 @@ Si la app no abre o no recuerdas el PIN, la única alternativa es restablecer de
 | `sync/SyncStatus.kt` | Resultado de la última sincronización para el menú de padres |
 | `sync/CatalogSync.kt` | Aplica el catálogo remoto elemento a elemento: un fallo no frena al resto |
 | `data/Catalog.kt` | Catálogo local y carpeta de vídeos en la microSD |
+| `data/Profiles.kt` | Perfiles del catálogo, filtrado por perfil y perfil elegido hasta reiniciar |
 | `data/ResumeStore.kt` | Posición guardada de cada vídeo |
 | `parent/ParentActivity.kt` | Menú de padres con PIN (pulsación larga en la esquina superior derecha) |
 

@@ -13,6 +13,7 @@ import androidx.work.WorkerParameters
 import com.clacasta.multimediacar.BuildConfig
 import com.clacasta.multimediacar.data.Catalog
 import okhttp3.OkHttpClient
+import org.json.JSONObject
 import okhttp3.Request
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -48,7 +49,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         }
         val outcome = try {
             val json = get("/api/catalog").use { it.body!!.string() }
-            CatalogSync(dir, ::fetch).apply(json)
+            CatalogSync(dir, ::fetch, previousVersion = localVersion()).apply(json)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -64,6 +65,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             return finish(SyncStatus.Kind.ERROR, Result.retry(), report = true)
         }
         outcome.failed.forEach { (id, reason) -> Log.w(TAG, "Elemento $id no sincronizado: $reason") }
+        outcome.photoFailures.forEach { (id, reason) -> Log.w(TAG, "Foto del perfil $id no sincronizada: $reason") }
         Log.i(TAG, "Sincronización: ${outcome.complete.size} completos, ${outcome.failed.size} con error")
         val status = SyncStatus.fromOutcome(System.currentTimeMillis(), outcome)
         status.save(applicationContext)
@@ -108,6 +110,12 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             Log.w(TAG, "No se pudo enviar el informe de la tablet", e)
         }
     }
+
+    /** `version` del catálogo guardado en la tablet, o null si no hay o no se puede leer. */
+    private fun localVersion(): Long? = runCatching {
+        val file = Catalog.catalogFile(applicationContext)
+        if (!file.exists()) null else JSONObject(file.readText()).optLong("version", -1L).takeIf { it >= 0 }
+    }.getOrNull()
 
     private fun writeAtomically(target: File, text: String) {
         val tmp = File(target.parentFile, target.name + ".tmp")

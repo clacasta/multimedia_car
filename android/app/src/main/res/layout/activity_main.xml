@@ -46,6 +46,30 @@
         android:contentDescription="@string/netflix"
         android:src="@android:drawable/ic_media_play" />
 
+    <!-- Selector de perfil (T-069): fotos grandes, sin texto; solo con 2 o más perfiles -->
+    <FrameLayout
+        android:id="@+id/profilePicker"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#101820"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <HorizontalScrollView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/profileRow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+    </FrameLayout>
+
     <!-- «Se acabó el tiempo» (T-043): tapa todo menos la esquina del menú de padres -->
     <LinearLayout
         android:id="@+id/timeUp"
