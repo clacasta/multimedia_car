@@ -7,13 +7,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import catalog, worker
+from . import catalog, stats, worker
 from .config import API_TOKEN, DEVICE_FILE, MEDIA_DIR, PROFILES_DIR, THUMBS_DIR, TMP_DIR
 
 log = logging.getLogger("mediaserver")
@@ -77,6 +77,20 @@ class DeviceReport(BaseModel):
     app_version: str
 
 
+class Session(BaseModel):
+    """Sesión de visionado (T-053; la envía la app en T-070). Contrato fijado en
+    PLAN.md: no cambiarlo sin actualizar ambas tareas."""
+    id: str = Field(min_length=1, max_length=64)  # uuid generado en la tablet
+    item_id: str
+    profile_id: str | None = None  # no se comprueba que exista: el perfil pudo borrarse
+    started_at: datetime            # ISO-8601; sin zona se entiende en TZ
+    seconds: int = Field(ge=0)
+
+
+class SessionBatch(BaseModel):
+    sessions: list[Session]
+
+
 @app.get("/api/catalog", dependencies=[Depends(check_token)])
 def get_catalog() -> dict:
     return catalog.load()
@@ -110,6 +124,24 @@ def get_device() -> dict | None:
     if not DEVICE_FILE.exists():
         return None
     return json.loads(DEVICE_FILE.read_text(encoding="utf-8"))
+
+
+# --- Estadísticas de uso (T-053) -------------------------------------------
+
+@app.post("/api/stats", dependencies=[Depends(check_token)])
+def post_stats(batch: SessionBatch) -> dict:
+    """Guarda sesiones de visionado. Idempotente por id: la tablet borra solo las
+    que vuelven en `accepted`."""
+    return {"accepted": stats.save([s.model_dump() for s in batch.sessions])}
+
+
+@app.get("/api/stats", dependencies=[Depends(check_token)])
+def get_stats(week: str | None = Query(default=None, pattern=r"^\d{4}-W\d{2}$")) -> dict:
+    """Resumen de la semana ISO `AAAA-Www` (por defecto la actual)."""
+    try:
+        return stats.summary(week)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
 
 
 # --- Perfiles (T-051) -------------------------------------------------------

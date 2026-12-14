@@ -25,6 +25,8 @@ Panel de padres: `http://<ip-del-servidor>:8080/`
 | GET · POST | `/api/profiles` | Lista los perfiles · crea uno: `{"name": "Lucía"}` |
 | PATCH · DELETE | `/api/profiles/{id}` | Renombra (`{"name": ...}`) · borra el perfil |
 | PUT · DELETE | `/api/profiles/{id}/photo` | Sube la foto (cuerpo = la imagen tal cual) · la quita |
+| POST | `/api/stats` | La tablet envía sesiones de visionado (ver abajo) |
+| GET | `/api/stats?week=AAAA-Www` | Resumen semanal de uso (por defecto, la semana actual) |
 | PUT | `/api/items/{id}/profiles` | `{"profiles": ["<id>", ...]}`: perfiles que ven el vídeo |
 | GET | `/media/{id}.mp4`, `/thumbs/{id}.jpg`, `/profiles/{id}.jpg` | Archivos para la tablet |
 
@@ -66,6 +68,39 @@ Contrato del catálogo (lo usa la app en T-069; no cambiarlo sin actualizar amba
 - Un id de perfil que no existe en `POST /api/requests` o `PUT /api/items/{id}/profiles` da 422: `{"detail": "...", "unknown": ["<id>"]}`.
 - Nombre: de 1 a 40 caracteres y no solo espacios (422 si no).
 
+### Estadísticas de uso (T-053)
+
+`POST /api/stats` (lo envía la app en T-070). Contrato fijo:
+
+```json
+{"sessions": [{"id": "uuid generado en la tablet", "item_id": "abc123", "profile_id": "c9e435fa",
+               "started_at": "2026-12-14T18:30:00+01:00", "seconds": 600}]}
+```
+
+- Responde `{"accepted": ["<id>", ...]}`: las sesiones guardadas ahora y las que ya estaban. La tablet borra solo esas.
+- Es idempotente por `id`: reenviar un lote (p. ej. si se cortó la respuesta) no duplica nada, y una sesión repetida conserva los datos de la primera vez.
+- `profile_id` puede ser `null` o un perfil que ya no existe: se guarda igual. `seconds` ≥ 0. Si `started_at` no lleva zona, se entiende en la del contenedor.
+- 422 si el cuerpo no cumple el contrato (y entonces no se guarda nada del lote).
+- Se guardan en `data/stats.db` (SQLite).
+
+`GET /api/stats?week=2026-W50` (semana ISO; sin `week`, la actual; 422 si no existe):
+
+```json
+{"week": "2026-W50", "start": "2026-12-07", "end": "2026-12-13",
+ "prev": "2026-W49", "next": "2026-W51", "timezone": "Europe/Madrid",
+ "minutes": 61.5,
+ "days": [{"date": "2026-12-07", "minutes": 20.0}, "… 7 días, de lunes a domingo"],
+ "items": [{"id": "abc123", "title": "Vídeo de prueba", "minutes": 31.5},
+           {"id": "borrado", "title": null, "minutes": 30.0}],
+ "profiles": [{"id": "c9e435fa", "name": "Lucía", "minutes": 30.0},
+              {"id": null, "name": null, "minutes": 30.0}]}
+```
+
+- Minutos con un decimal. `items` y `profiles`, de más a menos minutos.
+- Un vídeo ya borrado del catálogo sale con `title: null` (el panel muestra su id). `profiles` con `id: null` son las sesiones sin perfil, y `name: null` un perfil que no existe.
+- Días y semanas se cuentan en la zona `TZ` del contenedor (en `.env`, p. ej. `TZ=Europe/Madrid`; sin ella, UTC), con los cambios de hora.
+- Una sesión se reparte suponiendo que se vio seguida desde `started_at`. Si cruza la medianoche, cada día cuenta su parte, y lo mismo entre semanas: una sesión que empieza el domingo a las 23:50 y dura 20 minutos suma 10 minutos a cada semana.
+
 ## yt-dlp: mantenerlo al día
 
 YouTube cambia a menudo y una versión antigua de yt-dlp acaba fallando («Sign in to confirm…», formatos que faltan, avisos de *JS runtime*). La imagen trae:
@@ -92,7 +127,7 @@ docker compose restart mediaserver
 
 ## Datos
 
-Todo se guarda en `server/data/` (catálogo, vídeos, miniaturas y fotos de perfil), montado como volumen.
+Todo se guarda en `server/data/` (catálogo, vídeos, miniaturas, fotos de perfil y estadísticas), montado como volumen.
 
 ## Tests
 

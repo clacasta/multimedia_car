@@ -17,6 +17,12 @@
   #lista-perfiles li { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
   #lista-perfiles img, .sin-foto { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
   .sin-foto { display: inline-block; background: #ddd; }
+  .semana { display: flex; align-items: center; gap: .5rem; }
+  .semana button { padding: .3rem .7rem; }
+  .barras { display: grid; grid-template-columns: 3rem 1fr 4.5rem; gap: .25rem .5rem; align-items: center; font-size: .9rem; }
+  .barra { background: #3d6fb6; height: .9rem; border-radius: 2px; min-width: 1px; }
+  .uso td { padding: .15rem .6rem .15rem 0; }
+  .uso td:last-child { text-align: right; white-space: nowrap; }
   #lista-perfiles button { font-size: .85rem; padding: .3rem .5rem; }
 </style>
 </head>
@@ -42,6 +48,19 @@
 <h2>Tablet</h2>
 <p id="tablet" class="muted">La tablet aún no ha informado.</p>
 <p id="tablet-aviso" class="alerta" role="alert"></p>
+
+<h2>Uso</h2>
+<div class="semana">
+  <button type="button" id="semana-ant" aria-label="Semana anterior">◀</button>
+  <strong id="semana-titulo"></strong>
+  <button type="button" id="semana-sig" aria-label="Semana siguiente">▶</button>
+</div>
+<p id="uso-total"></p>
+<div id="uso-dias" class="barras"></div>
+<h3>Por vídeo</h3>
+<table id="uso-videos" class="uso"></table>
+<h3>Por perfil</h3>
+<table id="uso-perfiles" class="uso"></table>
 
 <h2>Perfiles</h2>
 <p class="muted">Cada niño ve los vídeos marcados para él y los que no tienen ningún perfil marcado.</p>
@@ -180,6 +199,61 @@ document.getElementById('nuevo-perfil').addEventListener('submit', async e => {
   refresh();
 });
 
+// --- Uso (T-053) ---
+let semanaVista = null;    // null = la actual (la decide el servidor, con su zona horaria)
+let semanaActual = null;
+const DIAS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+const fmtMin = m => { const t = Math.round(m); return t >= 60 ? `${Math.floor(t / 60)} h ${t % 60} min` : `${t} min`; };
+const fmtFecha = iso => iso.split('-').reverse().join('/');
+
+function filas(tabla, datos, nombre) {
+  tabla.replaceChildren(...datos.map(d => {
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td');
+    td1.textContent = nombre(d);
+    const td2 = document.createElement('td');
+    td2.textContent = fmtMin(d.minutes);
+    tr.append(td1, td2);
+    return tr;
+  }));
+  if (!datos.length) tabla.innerHTML = '<tr><td class="muted">Nada esta semana.</td></tr>';
+}
+
+async function pintarUso() {
+  const q = semanaVista ? `?week=${semanaVista}` : '';
+  const r = await fetch('/api/stats' + q, { headers: headers() });
+  if (!r.ok) return;
+  const u = await r.json();
+  if (!semanaVista) semanaActual = u.week;
+  document.getElementById('semana-titulo').textContent =
+    `${u.week === semanaActual ? 'Esta semana' : 'Semana'} · ${fmtFecha(u.start)} – ${fmtFecha(u.end)}`;
+  document.getElementById('semana-ant').onclick = () => { semanaVista = u.prev; pintarUso(); };
+  const sig = document.getElementById('semana-sig');
+  sig.disabled = u.week === semanaActual;
+  sig.onclick = () => { semanaVista = u.next === semanaActual ? null : u.next; pintarUso(); };
+  document.getElementById('uso-total').textContent = `Total: ${fmtMin(u.minutes)}`;
+  const max = Math.max(...u.days.map(d => d.minutes), 1);
+  document.getElementById('uso-dias').replaceChildren(...u.days.flatMap((d, i) => {
+    const dia = document.createElement('span');
+    dia.textContent = DIAS[i];
+    dia.title = fmtFecha(d.date);
+    const fondo = document.createElement('div');
+    const barra = document.createElement('div');
+    barra.className = 'barra';
+    barra.style.width = `${100 * d.minutes / max}%`;
+    if (!d.minutes) barra.style.background = 'transparent';
+    fondo.append(barra);
+    const min = document.createElement('span');
+    min.className = 'muted';
+    min.textContent = fmtMin(d.minutes);
+    return [dia, fondo, min];
+  }));
+  // Un vídeo ya borrado del catálogo llega con title null: se muestra su id
+  filas(document.getElementById('uso-videos'), u.items, d => d.title ?? `${d.id} (borrado)`);
+  filas(document.getElementById('uso-perfiles'), u.profiles,
+        d => d.id === null ? 'Sin perfil' : (d.name ?? `${d.id} (borrado)`));
+}
+
 async function refresh() {
   if (!tokenInput.value) return;
   const [jobs, cat, dev] = await Promise.all([
@@ -190,6 +264,7 @@ async function refresh() {
   perfiles = cat.profiles || [];
   versionCatalogo = cat.version || 0;
   pintarPerfiles();
+  pintarUso();
   const tablet = resumenTablet(dev, cat.items);
   document.getElementById('tablet').textContent = tablet.linea;
   document.getElementById('tablet-aviso').textContent = tablet.aviso;

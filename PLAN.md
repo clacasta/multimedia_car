@@ -330,14 +330,14 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** tras sincronizar, `GET /api/device` en el servidor devuelve los datos de la tablet · el panel los muestra · si el servidor no tiene el endpoint (404), la sincronización sigue siendo correcta · test JVM del cuerpo JSON.
 - *Asignada:* — · *Notas:* —
 
-#### [~] T-053 · Estadísticas de uso (parte servidor y panel)
+#### [x] T-053 · Estadísticas de uso (parte servidor y panel)
 - **Prioridad:** P3 · **Depende de:** T-052 · **Archivos:** `server/mediaserver/app/main.py`, almacenamiento en `DATA_DIR`, `panel/index.html`, tests
 - Endpoint `POST /api/stats` (con `X-Token`) que recibe sesiones de visionado y las guarda (SQLite, como la cola de T-015). Contrato del cuerpo (lo usará T-070, no cambiarlo sin actualizar ambas tareas):
   `{"sessions": [{"id": "uuid generado en la tablet", "item_id": str, "profile_id": str | null, "started_at": "ISO-8601", "seconds": int}]}`
   Es idempotente: una sesión con un `id` ya guardado se ignora. Responde `{"accepted": [ids guardados o ya existentes]}`, para que la tablet borre solo esos.
 - `GET /api/stats?week=AAAA-Www` devuelve el resumen semanal (por defecto la semana actual): minutos totales, minutos por día, por vídeo y por perfil. El panel lo muestra, con navegación a semanas anteriores. Los vídeos ya borrados del catálogo aparecen con su id.
 - **Criterios:** enviar dos veces el mismo lote no duplica nada · el resumen agrupa bien en los cambios de semana y de día (zona horaria `TZ` del contenedor) · sesiones de perfiles inexistentes no fallan · tests con `TestClient`.
-- *Asignada:* claude · 2026-12-14 · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-070.
+- *Asignada:* claude · 2026-12-14 · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-070. Hecha: `app/stats.py` con `data/stats.db` (INSERT OR IGNORE por id). `GET /api/stats` devuelve `week/start/end/prev/next/timezone/minutes/days/items/profiles` (contrato en `server/README.md`). Agrupa con `zoneinfo` en la zona `TZ` (nueva en `.env.example`; se añade `tzdata` a requirements y una comprobación en CI) y reparte entre días y semanas las sesiones que cruzan medianoche, con cambio de hora. Panel: sección Uso con barras por día, tablas por vídeo y perfil, y navegación ◀ ▶. 155 tests; panel probado en navegador.
 
 #### [ ] T-070 · Estadísticas de uso (parte app)
 - **Prioridad:** P3 · **Depende de:** T-053, T-068 · **Archivos:** `player/PlayerActivity.kt`, nuevo registro local, `SyncWorker.kt` · **Origen:** T-053
@@ -370,6 +370,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-053 | claude | Hecha (parte servidor y panel): POST/GET /api/stats idempotente, resumen semanal por día, vídeo y perfil en la zona TZ; sección Uso en el panel. |
 | 2026-12-14 | T-051 | claude | Hecha (parte servidor y panel): perfiles con foto, asignación por vídeo y al pedir enlaces; contrato en server/README.md. |
 | 2026-12-14 | T-051, T-053, T-069, T-070 | orquestador | Divididas T-051 y T-053 en parte servidor/panel (agente de Servidor) y parte app (T-069 y T-070, agente de Android), con contratos JSON comunes. |
 | 2026-12-14 | T-052 | claude | Hecha (parte servidor): POST/GET /api/device y estado de la tablet con aviso «no cabe» en el panel. |

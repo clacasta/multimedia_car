@@ -5,3 +5,5 @@ uvicorn[standard]>=0.30
 # [default] incluye yt-dlp-ejs, los scripts que ejecuta Deno para YouTube.
 yt-dlp[default]==2026.12.12
 pydantic>=2
+# Base de zonas horarias para las estadísticas (T-053): la imagen slim y Windows no la traen
+tzdata

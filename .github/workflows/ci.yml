@@ -52,6 +52,7 @@ jobs:
             ffmpeg -hide_banner -version | head -1
             ffprobe -hide_banner -version | head -1
             python -c "import app.main"
+            TZ=Europe/Madrid python -c "from app import stats; print(stats.current_week())"
           '
 
   android:

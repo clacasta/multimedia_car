@@ -14,7 +14,7 @@ os.environ["API_TOKEN"] = "token-de-prueba"
 
 import pytest  # noqa: E402
 
-from app import catalog, config, worker  # noqa: E402
+from app import catalog, config, stats, worker  # noqa: E402
 
 TOKEN = "token-de-prueba"
 
@@ -28,6 +28,9 @@ def datos_limpios(monkeypatch):
     config.CATALOG_FILE.unlink(missing_ok=True)
     config.JOBS_DB.unlink(missing_ok=True)
     config.DEVICE_FILE.unlink(missing_ok=True)
+    config.STATS_DB.unlink(missing_ok=True)
+    # Zona fija: los resúmenes de estadísticas no dependen de la máquina de tests
+    monkeypatch.setattr(stats, "TIMEZONE", "Europe/Madrid")
     shutil.rmtree(config.PROFILES_DIR, ignore_errors=True)
     config.PROFILES_DIR.mkdir(parents=True)
     worker.jobs.clear()
