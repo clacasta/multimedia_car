@@ -274,11 +274,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** tras `dpm set-device-owner` y abrir la app, `dumpsys package` muestra el permiso concedido sin `pm grant` · sin *device owner* no falla.
 - *Asignada:* claude · 2026-12-14 · *Notas:* `Kiosk.grantOwnPermissions()`, llamada en `MainActivity.onCreate`: como *device owner* se concede `ACCESS_COARSE_LOCATION` con `setPermissionGrantState(GRANTED)` si no lo tiene; sin *device owner* no hace nada. Guía: quitado el `pm grant` del paso 4; queda como alternativa sin *device owner* en las notas. Probado en emulador API 23: tras abrir la app el permiso aparece concedido con `POLICY_FIXED` (señal de que lo concedió la política, no `pm grant`), y la app arranca sin errores sin *device owner*.
 
-#### [ ] T-063 · Firma de release estable
+#### [~] T-063 · Firma de release estable
 - **Prioridad:** P2 · **Depende de:** T-003 · **Archivos:** `android/app/build.gradle.kts`, `android/README.md` · **Origen:** T-044
 - La guía instala el APK de depuración, firmado con la clave del PC que compila. Desde otro PC no se puede actualizar, y siendo *device owner* tampoco se puede desinstalar sin T-061. Añadir `signingConfigs.release` que lea el keystore y las contraseñas de `local.properties`, y documentar cómo crear el keystore y guardarlo a salvo.
 - **Criterios:** `./gradlew assembleRelease` genera un APK firmado si hay keystore configurado y compila sin él · ninguna contraseña en archivos versionados · la guía usa el APK de release.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [x] T-066 · El bloqueo no se mantenía en la bq Aquaris M8
 - **Prioridad:** P0 · **Depende de:** T-040 · **Archivos:** nuevo `HomeActivity.kt`, `AndroidManifest.xml`, `MainActivity.kt`, `admin/Kiosk.kt` · **Origen:** prueba en la tablet
