@@ -187,11 +187,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** no hay lectura de disco en el hilo principal (StrictMode no protesta) · el desplazamiento es fluido con 50 vídeos · no se añaden librerías con `minSdk > 23`.
 - *Asignada:* claude · 2026-12-14 · *Notas:* Nuevos `launcher/ThumbnailLoader.kt` y `launcher/VideoAdapter.kt`. Las miniaturas se decodifican en 2 hilos, reducidas a la celda (`inSampleSize`, RGB_565), con `LruCache` de 1/8 de la memoria y descartando resultados para vistas recicladas. El adaptador es un `ListAdapter` creado una vez, y `onResume` lee el catálogo en segundo plano y llama a `submitList`. Las políticas de *device owner* (permisos, HOME, T-067) y `SyncWorker.schedule` pasan a otro hilo: el sistema escribía en disco unos 190 ms en cada arranque. StrictMode (lecturas y escrituras de disco) activo en depuración. Sin librerías nuevas. Tests JVM: 3 de `sampleSize` (39 en total). Probado en emulador API 23 con 50 vídeos y miniaturas JPEG 1280x720 de unos 700 KB, desplazando 10 veces: la versión anterior registraba 14 avisos «Skipped N frames» (de 31 a 124 fotogramas) y esta ninguno. StrictMode solo avisa de la lectura de `UnlockState` en `onResume`, que es intencionada (decide el bloqueo antes de mostrar nada), y de la fuente de Media3 al abrir el reproductor (dentro de la librería). Sigue `LOCKED` con `no_add_user`. Falta medirlo en la tablet.
 
-#### [ ] T-022 · Pantalla completa inmersiva
+#### [~] T-022 · Pantalla completa inmersiva
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `MainActivity.kt`, `PlayerActivity.kt`
 - Ocultar barra de estado y de navegación (modo inmersivo *sticky*) en el launcher y el reproductor.
 - **Criterios:** en API 23 no se ve la barra de navegación salvo al deslizar desde el borde · vuelve a ocultarse sola.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 ### Fase 3 — Sincronización
 
