@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aprender: libro abierto -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp" android:height="64dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M1.5,5c3.5,-1 7,-0.5 9.7,1.2v14c-2.7,-1.7 -6.2,-2.2 -9.7,-1.2z M22.5,5c-3.5,-1 -7,-0.5 -9.7,1.2v14c2.7,-1.7 6.2,-2.2 9.7,-1.2z" />
+</vector>

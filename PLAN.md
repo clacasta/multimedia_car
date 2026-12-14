@@ -300,11 +300,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 
 ### Fase 5 — Panel web y extras
 
-#### [~] T-050 · Categorías en el launcher
+#### [x] T-050 · Categorías en el launcher
 - **Prioridad:** P2 · **Depende de:** T-021 · **Archivos:** `MainActivity.kt`, layouts
 - Pestañas o filas por categoría con iconos grandes (sin texto, pensado para niños que no leen). La categoría ya llega en el catálogo.
 - **Criterios:** al tocar una categoría solo se ven sus vídeos · con una sola categoría no se muestra el selector.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* Nuevo `launcher/Categories.kt`: pestaña «Todos» y una por categoría presente, primero las del panel (Dibujos, Música, Aprender, General) y luego el resto por orden alfabético. Columna de iconos grandes a la izquierda, sin texto (televisor, nota, libro, estrella; las desconocidas, estrella con un color fijo según el nombre) y la elegida resaltada. Con una sola categoría la columna no aparece. La elección se conserva al volver de un vídeo y al girar, y si la categoría desaparece tras sincronizar se vuelve a «Todos». Cambiar de categoría vuelve arriba de la lista. Iconos vectoriales propios, sin librerías nuevas. Tests JVM: 5 en `CategoriesTest` (53 en total). Probado en emulador API 23 con 50 vídeos en 5 categorías (4 del panel y «Animales»): orden correcto, las 6 pestañas caben sin desplazar (80 dp) y al tocar Música solo se ven sus vídeos (2, 7, 12…). Con todos los vídeos en «Dibujos» no hay pestañas y la cuadrícula ocupa todo el ancho.
 
 #### [x] T-051 · Perfiles por niño (parte servidor y panel)
 - **Prioridad:** P3 · **Depende de:** T-015 · **Archivos:** `server/mediaserver/app/catalog.py`, `main.py`, `panel/index.html`, tests
@@ -376,6 +376,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-050 | claude | Hecha: pestañas de categoría con iconos en el launcher, probado en emulador. |
 | 2026-12-14 | T-071 | claude | Hecha: un vídeo terminado vuelve a empezar desde el principio, probado en emulador. |
 | 2026-12-14 | T-043 | claude | Hecha: temporizador de uso con pantalla de «se acabó» que solo quita el PIN, probado en emulador; creada T-071. |
 | 2026-12-14 | T-071 | claude | Creada: un vídeo terminado vuelve a empezar en el final (encontrado probando T-043). |

@@ -4,12 +4,17 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.StrictMode
 import android.view.View
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import com.clacasta.multimediacar.admin.Kiosk
 import com.clacasta.multimediacar.admin.UnlockState
 import com.clacasta.multimediacar.data.Catalog
+import com.clacasta.multimediacar.data.VideoItem
 import com.clacasta.multimediacar.databinding.ActivityMainBinding
+import com.clacasta.multimediacar.launcher.Categories
 import com.clacasta.multimediacar.launcher.ThumbnailLoader
 import com.clacasta.multimediacar.launcher.VideoAdapter
 import com.clacasta.multimediacar.parent.ParentActivity
@@ -26,11 +31,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var thumbnails: ThumbnailLoader
     private lateinit var adapter: VideoAdapter
+    /** Catálogo completo y pestaña de categoría elegida ([Categories.ALL] = todos). */
+    private var allItems: List<VideoItem> = emptyList()
+    private var category = Categories.ALL
+    private var shownTabs: List<String> = emptyList()
+
     /** Lee el catálogo de la microSD fuera del hilo principal. */
     private val io: ExecutorService = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        category = savedInstanceState?.getString(STATE_CATEGORY) ?: Categories.ALL
         if (BuildConfig.DEBUG) {
             // En depuración, avisa en el log de cualquier acceso a disco en el hilo principal
             StrictMode.setThreadPolicy(
@@ -117,7 +128,54 @@ class MainActivity : AppCompatActivity() {
     private fun reloadCatalog() {
         io.execute {
             val items = runCatching { Catalog.localItems(applicationContext) }.getOrDefault(emptyList())
-            runOnUiThread { if (!isDestroyed) adapter.submitList(items) }
+            runOnUiThread {
+                if (!isDestroyed) {
+                    allItems = items
+                    showCategories()
+                }
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_CATEGORY, category)
+    }
+
+    /** Pinta las pestañas (solo si han cambiado) y la cuadrícula de la categoría elegida. */
+    private fun showCategories(scrollToTop: Boolean = false) {
+        val tabs = Categories.tabs(allItems)
+        category = Categories.keepSelection(tabs, category)
+        if (tabs != shownTabs) {
+            shownTabs = tabs
+            binding.categoryBar.removeAllViews()
+            tabs.forEach { binding.categoryBar.addView(categoryTab(it)) }
+            binding.categoryScroll.visibility = if (tabs.isEmpty()) View.GONE else View.VISIBLE
+        }
+        for (i in 0 until binding.categoryBar.childCount) {
+            binding.categoryBar.getChildAt(i).isSelected = tabs.getOrNull(i) == category
+        }
+        adapter.submitList(Categories.filter(allItems, category)) {
+            // Al cambiar de categoría se empieza arriba; al volver de un vídeo, donde se estaba
+            if (scrollToTop) binding.grid.scrollToPosition(0)
+        }
+    }
+
+    private fun categoryTab(name: String) = ImageButton(this).apply {
+        val size = resources.getDimensionPixelSize(R.dimen.category_tab)
+        layoutParams = LinearLayout.LayoutParams(size, size).apply { bottomMargin = size / 10 }
+        val pad = resources.getDimensionPixelSize(R.dimen.category_tab_padding)
+        setPadding(pad, pad, pad, pad)
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        setBackgroundResource(R.drawable.bg_category_tab)
+        setImageResource(Categories.icon(name))
+        setColorFilter(Categories.color(name))
+        contentDescription = if (name == Categories.ALL) getString(R.string.category_all) else name
+        setOnClickListener {
+            if (category != name) {
+                category = name
+                showCategories(scrollToTop = true)
+            }
         }
     }
 
@@ -144,5 +202,9 @@ class MainActivity : AppCompatActivity() {
             Kiosk.beforeOpeningNetflix(this)
             startActivity(it)
         }
+    }
+
+    companion object {
+        private const val STATE_CATEGORY = "category"
     }
 }
