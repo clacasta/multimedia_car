@@ -345,11 +345,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** enviar dos veces el mismo lote no duplica nada · el resumen agrupa bien en los cambios de semana y de día (zona horaria `TZ` del contenedor) · sesiones de perfiles inexistentes no fallan · tests con `TestClient`.
 - *Asignada:* claude · 2026-12-14 · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-070. Hecha: `app/stats.py` con `data/stats.db` (INSERT OR IGNORE por id). `GET /api/stats` devuelve `week/start/end/prev/next/timezone/minutes/days/items/profiles` (contrato en `server/README.md`). Agrupa con `zoneinfo` en la zona `TZ` (nueva en `.env.example`; se añade `tzdata` a requirements y una comprobación en CI) y reparte entre días y semanas las sesiones que cruzan medianoche, con cambio de hora. Panel: sección Uso con barras por día, tablas por vídeo y perfil, y navegación ◀ ▶. 155 tests; panel probado en navegador.
 
-#### [ ] T-070 · Estadísticas de uso (parte app)
+#### [~] T-070 · Estadísticas de uso (parte app)
 - **Prioridad:** P3 · **Depende de:** T-053, T-068 · **Archivos:** `player/PlayerActivity.kt`, nuevo registro local, `SyncWorker.kt` · **Origen:** T-053
 - Registrar cada sesión de visionado (vídeo, perfil si T-069 está hecha, inicio y segundos realmente reproducidos) en un almacén local. Enviarlas en la sincronización con el contrato de T-053 y borrar solo las que el servidor devuelve en `accepted`.
 - **Criterios:** sin conexión las sesiones se acumulan y se envían después sin duplicarse · un fallo al enviarlas no cambia el resultado de la sincronización · las pausas no cuentan como tiempo visto · tests JVM.
-- *Asignada:* — · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* —
 
 #### [ ] T-054 · Reproducción aleatoria y en cadena
 - **Prioridad:** P3 · **Depende de:** T-050 · **Archivos:** `PlayerActivity.kt`, `MainActivity.kt`
