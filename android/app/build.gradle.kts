@@ -11,11 +11,12 @@ val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.reader(Charsets.UTF_8)?.use { load(it) }
 }
 
+/** Valor de local.properties o, si falta, de la propiedad de Gradle -Pkey=... */
+fun prop(key: String): String? = localProps.getProperty(key) ?: providers.gradleProperty(key).orNull
+
 /** Valor de configuración como literal Java para BuildConfig. */
 fun config(key: String, default: String): String {
-    val value = localProps.getProperty(key)
-        ?: providers.gradleProperty(key).orNull
-        ?: default
+    val value = prop(key) ?: default
     return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 }
 
@@ -40,6 +41,21 @@ android {
         buildConfigField("String", "PARENT_PIN", config("PARENT_PIN", "1234"))
     }
 
+    // Firma de release: keystore y contraseñas solo en local.properties (nunca en el repositorio).
+    // Sin RELEASE_STORE_FILE, assembleRelease compila igualmente un APK sin firmar.
+    val releaseStore = prop("RELEASE_STORE_FILE")?.let { rootProject.file(it) }
+    signingConfigs {
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = releaseStore
+                storePassword = prop("RELEASE_STORE_PASSWORD")
+                keyAlias = prop("RELEASE_KEY_ALIAS")
+                keyPassword = prop("RELEASE_KEY_PASSWORD")
+                    ?: prop("RELEASE_STORE_PASSWORD")
+            }
+        }
+    }
+
     buildFeatures {
         buildConfig = true
         viewBinding = true
@@ -49,6 +65,7 @@ android {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
 

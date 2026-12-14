@@ -274,11 +274,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** tras `dpm set-device-owner` y abrir la app, `dumpsys package` muestra el permiso concedido sin `pm grant` · sin *device owner* no falla.
 - *Asignada:* claude · 2026-12-14 · *Notas:* `Kiosk.grantOwnPermissions()`, llamada en `MainActivity.onCreate`: como *device owner* se concede `ACCESS_COARSE_LOCATION` con `setPermissionGrantState(GRANTED)` si no lo tiene; sin *device owner* no hace nada. Guía: quitado el `pm grant` del paso 4; queda como alternativa sin *device owner* en las notas. Probado en emulador API 23: tras abrir la app el permiso aparece concedido con `POLICY_FIXED` (señal de que lo concedió la política, no `pm grant`), y la app arranca sin errores sin *device owner*.
 
-#### [~] T-063 · Firma de release estable
+#### [x] T-063 · Firma de release estable
 - **Prioridad:** P2 · **Depende de:** T-003 · **Archivos:** `android/app/build.gradle.kts`, `android/README.md` · **Origen:** T-044
 - La guía instala el APK de depuración, firmado con la clave del PC que compila. Desde otro PC no se puede actualizar, y siendo *device owner* tampoco se puede desinstalar sin T-061. Añadir `signingConfigs.release` que lea el keystore y las contraseñas de `local.properties`, y documentar cómo crear el keystore y guardarlo a salvo.
 - **Criterios:** `./gradlew assembleRelease` genera un APK firmado si hay keystore configurado y compila sin él · ninguna contraseña en archivos versionados · la guía usa el APK de release.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* `signingConfigs.release` en `app/build.gradle.kts` con `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` y `RELEASE_KEY_PASSWORD` (opcional) desde `local.properties` o `-P`; sin keystore, `assembleRelease` genera `app-release-unsigned.apk`. Ejemplo comentado en `local.properties.example`; `*.jks` añadido a `.gitignore` (`*.keystore` ya estaba). Guía: sección «Firma de release» (crear el keystore con `keytool`, guardarlo a salvo, `versionCode` al actualizar); la instalación y las actualizaciones usan `app-release.apk`, con los pasos para pasar de una tablet con la versión de depuración. Probado: `assembleRelease` sin keystore y con uno de prueba (`apksigner verify` correcto). El APK de release (minificado con R8), firmado con la clave de depuración para instalarlo encima, funciona en el emulador API 23: bloqueo `LOCKED`, reproducción de vídeo, menú de padres y trabajos de WorkManager programados. La tablet sigue con el APK de depuración: pasar a release exige quitar el modo propietario y reinstalar.
 
 #### [x] T-066 · El bloqueo no se mantenía en la bq Aquaris M8
 - **Prioridad:** P0 · **Depende de:** T-040 · **Archivos:** nuevo `HomeActivity.kt`, `AndroidManifest.xml`, `MainActivity.kt`, `admin/Kiosk.kt` · **Origen:** prueba en la tablet
@@ -370,6 +370,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-063 | claude | Hecha: firma de release desde local.properties y guía con el APK de release; release minificado probado en emulador. |
 | 2026-12-14 | T-067 | claude | Hecha: sin usuarios nuevos ni pantalla de bloqueo del sistema, probado en emulador; falta la tablet. |
 | 2026-12-14 | T-053 | claude | Hecha (parte servidor y panel): POST/GET /api/stats idempotente, resumen semanal por día, vídeo y perfil en la zona TZ; sección Uso en el panel. |
 | 2026-12-14 | T-051 | claude | Hecha (parte servidor y panel): perfiles con foto, asignación por vídeo y al pedir enlaces; contrato en server/README.md. |

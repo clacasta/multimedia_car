@@ -29,6 +29,29 @@ Desde la terminal, en `android/`:
 
 El wrapper descarga Gradle 8.11.1 (compatible con AGP 8.7.3) la primera vez.
 
+### Firma de release
+
+La tablet usa el APK de **release**, firmado con una clave propia. Android solo acepta una actualización firmada con la misma clave, así que esa clave es la que permite actualizar la app desde cualquier PC. Si se pierde, la única forma de actualizar es quitar el modo propietario, desinstalar y repetir la instalación.
+
+1. Crea el keystore **una sola vez**, fuera del repositorio (`keytool` viene con el JDK):
+
+   ```sh
+   keytool -genkeypair -v -keystore multimedia_car.keystore -alias multimedia_car -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+2. Añade a `local.properties` (ruta relativa a `android/` o absoluta):
+
+   ```properties
+   RELEASE_STORE_FILE=C:/claves/multimedia_car.keystore
+   RELEASE_STORE_PASSWORD=...
+   RELEASE_KEY_ALIAS=multimedia_car
+   RELEASE_KEY_PASSWORD=...   # si se omite, se usa RELEASE_STORE_PASSWORD
+   ```
+
+3. Compila: `./gradlew assembleRelease` genera `app/build/outputs/apk/release/app-release.apk`.
+
+Guarda una copia del keystore y de sus contraseñas en un sitio seguro fuera del PC (por ejemplo, un gestor de contraseñas). Nunca los subas al repositorio: `*.keystore`, `*.jks` y `local.properties` ya están en `.gitignore`. Sin `RELEASE_STORE_FILE`, `assembleRelease` compila igualmente, pero genera `app-release-unsigned.apk`, que no se puede instalar.
+
 Con Android Studio:
 
 1. Abre la carpeta `android/`.
@@ -42,10 +65,10 @@ Pasos para dejar la bq Aquaris M8 como tablet del coche: la app hace de pantalla
 
 > Android solo permite hacer *device owner* una app en una tablet **sin cuentas**. Por eso hay que empezar con la tablet recién restablecida y **no añadir la cuenta de Google** antes del paso 5.
 
-Necesitas: un PC con `adb` ([platform-tools](https://developer.android.com/tools/releases/platform-tools)), el cable USB y la app compilada con tu `local.properties` (ver *Configuración privada*):
+Necesitas: un PC con `adb` ([platform-tools](https://developer.android.com/tools/releases/platform-tools)), el cable USB y la app compilada en release con tu `local.properties` (ver *Configuración privada* y *Firma de release*):
 
 ```sh
-./gradlew assembleDebug    # genera app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease    # genera app/build/outputs/apk/release/app-release.apk
 ```
 
 ### 1. Restablecer la tablet
@@ -67,7 +90,7 @@ Comprueba que se ve: `adb devices` debe listar la tablet como `device`.
 ### 4. Instalar la app
 
 ```sh
-adb install app/build/outputs/apk/debug/app-debug.apk
+adb install app/build/outputs/apk/release/app-release.apk
 ```
 
 El permiso de ubicación (necesario en Android 6 para leer el nombre de la Wi-Fi) se lo concede la propia app al abrirse, una vez hecho el paso 5.
@@ -105,7 +128,8 @@ Instala la versión de Netflix compatible con Android 6 (ver *Limitaciones conoc
 ### Uso diario de los padres
 
 - **Desactivar bloqueo** (menú de padres) libera la tablet durante 15 minutos o hasta reiniciarla, y muestra **Abrir Ajustes**. **Bloquear** vuelve a bloquearla al momento.
-- Para actualizar la app, compila e instala encima con el **mismo ordenador**: `adb install -r app-debug.apk`. La versión de depuración se firma con la clave de ese PC (`~/.android/debug.keystore`). Desde otro PC la instalación falla, y la app no se puede desinstalar mientras sea propietaria del dispositivo.
+- Para actualizar la app, sube `versionCode` en `app/build.gradle.kts`, compila en release con el mismo keystore e instala encima: `adb install -r app/build/outputs/apk/release/app-release.apk`. Con otra clave (por ejemplo, el APK de depuración) la instalación falla con `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, y la app no se puede desinstalar mientras sea propietaria del dispositivo.
+- Si la tablet tiene instalada una versión de depuración (instalaciones anteriores a la firma de release), para pasar a release hay que quitar el modo propietario (ver abajo), desinstalar y repetir los pasos 4 a 6. El paso 5 exige que la tablet no tenga cuentas.
 
 ### Quitar el modo propietario (volver a la normalidad)
 

@@ -8,3 +8,10 @@ API_TOKEN=cambia-esto
 HOME_WIFI_SSID=MiWifi
 # PIN del menú de padres
 PARENT_PIN=1234
+
+# Firma de release (opcional; ver «Firma de release» en android/README.md).
+# Ruta relativa a android/ o absoluta. Guarda el keystore y las contraseñas fuera del repositorio.
+#RELEASE_STORE_FILE=../../claves/multimedia_car.keystore
+#RELEASE_STORE_PASSWORD=
+#RELEASE_KEY_ALIAS=multimedia_car
+#RELEASE_KEY_PASSWORD=
