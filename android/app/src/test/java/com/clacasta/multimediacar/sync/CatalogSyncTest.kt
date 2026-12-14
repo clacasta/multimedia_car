@@ -143,6 +143,32 @@ class CatalogSyncTest {
         assertEquals(listOf("nuevo"), out.complete)
     }
 
+    @Test
+    fun `al empezar se borran las descargas a medias y se completa la descarga`() {
+        val dir = tmp.newFolder()
+        File(dir, "a.mp4").writeText("completo")
+        File(dir, "b.mp4.part").writeText("a medias")
+        File(dir, "catalog.json.tmp").writeText("{")
+        File(dir, "catalog.json").writeText("{}")
+
+        assertEquals(2, CatalogSync.removePartials(dir))
+        CatalogSync(dir, FakeServer()::download).apply(catalog("a", "b"))
+
+        assertTrue(dir.listFiles()!!.none { it.name.endsWith(".part") || it.name.endsWith(".tmp") })
+        assertEquals("completo", File(dir, "a.mp4").readText())
+        assertTrue(File(dir, "b.mp4").exists())
+        assertTrue(File(dir, "catalog.json").exists())
+    }
+
+    @Test
+    fun `sin descargas a medias no se borra nada`() {
+        val dir = tmp.newFolder()
+        File(dir, "a.mp4").writeText("x")
+        assertEquals(0, CatalogSync.removePartials(dir))
+        assertEquals(0, CatalogSync.removePartials(File(dir, "no-existe")))
+        assertTrue(File(dir, "a.mp4").exists())
+    }
+
     @Test(expected = Exception::class)
     fun `un catalogo ilegible lanza excepcion`() {
         CatalogSync(tmp.root, download = { _, _ -> }).apply("<html>error</html>")

@@ -207,11 +207,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** con la microSD casi llena no se escribe un archivo que no quepa · la app sigue funcionando con lo que ya tenía.
 - *Asignada:* claude · 2026-12-13 · *Notas:* `CatalogSync` comprueba antes de cada descarga que `usableSpace` de la carpeta (microSD) cubre el `size` del catálogo, más una estimación de la miniatura y 500 MB de margen. Si no cabe, salta el elemento (`Outcome.noSpace`, con el motivo en el log) y sigue con los que caben. Ahora borra lo retirado del catálogo antes de descargar, para hacer sitio, y no vuelve a pedir archivos ya completos. 3 tests nuevos (8 en total).
 
-#### [~] T-032 · Limpiar descargas a medias
+#### [x] T-032 · Limpiar descargas a medias
 - **Prioridad:** P2 · **Depende de:** — · **Archivos:** `SyncWorker.kt`
 - Al empezar cada sincronización, borrar los `.part` que queden.
 - **Criterios:** tras interrumpir una descarga y volver a sincronizar, no queda ningún `.part`.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* `CatalogSync.removePartials(dir)` borra los `.part` y `.tmp` de la carpeta de vídeos. `SyncWorker` lo llama al empezar cada pasada, antes de comprobar la Wi-Fi de casa, para no ocupar la microSD hasta volver a casa. Además, `fetch` borra su `.part` si la descarga falla. Tests JVM: 2 nuevos en `CatalogSyncTest` (10 en total). Probado en emulador API 23 con un `.part` y un `.tmp` puestos a mano: «Sincronizar ahora» los borra (`Borradas 2 descargas a medias`) y deja intactos el catálogo y los vídeos. No probado con una descarga real cortada (no hay servidor en marcha).
 
 #### [ ] T-033 · Estado de la sincronización en el menú de padres
 - **Prioridad:** P2 · **Depende de:** T-030 · **Archivos:** `SyncWorker.kt`, `parent/ParentActivity.kt`, `activity_parent.xml`
@@ -370,6 +370,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-032 | claude | Hecha: se borran las descargas a medias al empezar cada sincronización, probado en emulador. |
 | 2026-12-14 | T-063 | claude | Hecha: firma de release desde local.properties y guía con el APK de release; release minificado probado en emulador. |
 | 2026-12-14 | T-067 | claude | Hecha: sin usuarios nuevos ni pantalla de bloqueo del sistema, probado en emulador; falta la tablet. |
 | 2026-12-14 | T-053 | claude | Hecha (parte servidor y panel): POST/GET /api/stats idempotente, resumen semanal por día, vídeo y perfil en la zona TZ; sección Uso en el panel. |

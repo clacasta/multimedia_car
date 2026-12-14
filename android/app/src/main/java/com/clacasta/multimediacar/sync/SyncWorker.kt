@@ -20,6 +20,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Sincroniza con el servidor casero:
+ * 0. Borra las descargas a medias de una pasada interrumpida.
  * 1. Descarga el catálogo. Si falla, se reintenta más tarde (`retry`).
  * 2. Descarga los vídeos y miniaturas nuevos (primero a .part, luego renombra). Un elemento que
  *    falla no frena a los demás: se omite del catálogo local y se reintenta en la próxima pasada.
@@ -35,8 +36,12 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         .build()
 
     override suspend fun doWork(): Result {
-        if (!onHomeWifi()) return Result.success()
         val dir = Catalog.mediaDir(applicationContext)
+        // Ninguna otra sincronización corre a la vez (trabajo único), así que todo .part es basura.
+        // Se borra aunque no se esté en la Wi-Fi de casa: así no ocupa la microSD hasta volver.
+        CatalogSync.removePartials(dir).takeIf { it > 0 }
+            ?.let { Log.i(TAG, "Borradas $it descargas a medias") }
+        if (!onHomeWifi()) return Result.success()
         val outcome = try {
             val json = get("/api/catalog").use { it.body!!.string() }
             CatalogSync(dir, ::fetch).apply(json)
@@ -89,10 +94,15 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     private fun fetch(path: String, target: File) {
         if (target.exists()) return
         val part = File(target.parentFile, target.name + ".part")
-        get(path).use { resp ->
-            part.outputStream().use { out -> resp.body!!.byteStream().copyTo(out) }
+        try {
+            get(path).use { resp ->
+                part.outputStream().use { out -> resp.body!!.byteStream().copyTo(out) }
+            }
+            check(part.renameTo(target)) { "No se pudo renombrar ${part.name}" }
+        } catch (e: Throwable) {
+            part.delete() // no dejar el .part ocupando la microSD hasta la próxima pasada
+            throw e
         }
-        check(part.renameTo(target)) { "No se pudo renombrar ${part.name}" }
     }
 
     companion object {

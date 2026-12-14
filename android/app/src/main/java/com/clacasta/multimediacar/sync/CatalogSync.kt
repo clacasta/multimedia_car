@@ -108,6 +108,17 @@ class CatalogSync(
     private fun mb(bytes: Long) = bytes / (1024 * 1024)
 
     companion object {
+        /**
+         * Borra las descargas a medias (`.part`) y los catálogos temporales (`.tmp`) que haya
+         * dejado una sincronización interrumpida (corte de red, reinicio, proceso terminado).
+         * Devuelve cuántos archivos ha borrado.
+         */
+        fun removePartials(dir: File): Int =
+            dir.listFiles()
+                ?.filter { it.isFile && (it.name.endsWith(".part") || it.name.endsWith(".tmp")) }
+                ?.count { it.delete() }
+                ?: 0
+
         const val DEFAULT_MARGIN_BYTES = 500L * 1024 * 1024
         /** Las miniaturas no traen tamaño en el catálogo; son JPEG pequeños. */
         private const val THUMB_ESTIMATE_BYTES = 512L * 1024
