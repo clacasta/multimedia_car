@@ -11,6 +11,7 @@
   #url { flex: 1 1 300px; }
   li { margin: .4rem 0; }
   .muted { color: #666; font-size: .9rem; }
+  .alerta { color: #a40000; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -31,6 +32,10 @@
 
 <p id="aviso" class="muted" role="status"></p>
 
+<h2>Tablet</h2>
+<p id="tablet" class="muted">La tablet aún no ha informado.</p>
+<p id="tablet-aviso" class="alerta" role="alert"></p>
+
 <h2>Trabajos</h2>
 <ul id="jobs"></ul>
 
@@ -38,16 +43,38 @@
 <ul id="items"></ul>
 
 <script>
+const GB = b => (b / 1e9).toFixed(1).replace('.', ',') + ' GB';
+
+/** Texto del estado de la tablet y aviso «no cabe» (T-052). Función pura: se prueba aparte. */
+function resumenTablet(dev, items) {
+  if (!dev) return { linea: 'La tablet aún no ha informado.', aviso: '' };
+  const fecha = new Date(dev.last_sync).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+  const resultado = { completa: 'completa', parcial: 'parcial', error: 'error', sin_wifi_casa: 'sin Wi-Fi de casa' }[dev.result] || dev.result;
+  const linea = `Tablet: ${GB(dev.free_bytes)} libres de ${GB(dev.total_bytes)} · ${dev.items.length} vídeos · ` +
+                `última sincronización ${fecha} (${resultado})`;
+  const presentes = new Set(dev.items);
+  const pendientes = items.filter(i => !presentes.has(i.id));
+  const falta = pendientes.reduce((s, i) => s + (i.size || 0), 0);
+  const aviso = falta > dev.free_bytes
+    ? `No cabe: faltan por sincronizar ${pendientes.length} vídeos (${GB(falta)}) y la tablet solo tiene ${GB(dev.free_bytes)} libres.`
+    : '';
+  return { linea, aviso };
+}
+
 const tokenInput = document.getElementById('token');
 tokenInput.value = sessionStorage.getItem('token') || '';
 const headers = () => ({ 'Content-Type': 'application/json', 'X-Token': tokenInput.value });
 
 async function refresh() {
   if (!tokenInput.value) return;
-  const [jobs, cat] = await Promise.all([
+  const [jobs, cat, dev] = await Promise.all([
     fetch('/api/jobs', { headers: headers() }).then(r => r.ok ? r.json() : []),
     fetch('/api/catalog', { headers: headers() }).then(r => r.ok ? r.json() : { items: [] }),
+    fetch('/api/device', { headers: headers() }).then(r => r.ok ? r.json() : null),
   ]);
+  const tablet = resumenTablet(dev, cat.items);
+  document.getElementById('tablet').textContent = tablet.linea;
+  document.getElementById('tablet-aviso').textContent = tablet.aviso;
   const jl = document.getElementById('jobs');
   jl.replaceChildren(...jobs.map(j => {
     const li = document.createElement('li');

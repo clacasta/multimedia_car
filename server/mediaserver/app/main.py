@@ -1,15 +1,18 @@
 import hmac
+import json
 import logging
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from . import catalog, worker
-from .config import API_TOKEN, MEDIA_DIR, THUMBS_DIR
+from .config import API_TOKEN, DEVICE_FILE, MEDIA_DIR, THUMBS_DIR
 
 log = logging.getLogger("mediaserver")
 
@@ -41,6 +44,17 @@ class NewRequest(BaseModel):
     category: str = "General"
 
 
+class DeviceReport(BaseModel):
+    """Informe que la tablet envía al sincronizar (T-052; lo usa la app en T-068).
+    El contrato está fijado en PLAN.md: no cambiarlo sin actualizar ambas tareas."""
+    free_bytes: int = Field(ge=0)
+    total_bytes: int = Field(ge=0)
+    items: list[str]
+    last_sync: datetime  # ISO-8601
+    result: Literal["completa", "parcial", "error", "sin_wifi_casa"]
+    app_version: str
+
+
 @app.get("/api/catalog", dependencies=[Depends(check_token)])
 def get_catalog() -> dict:
     return catalog.load()
@@ -56,6 +70,24 @@ def new_request(req: NewRequest) -> dict:
 @app.get("/api/jobs", dependencies=[Depends(check_token)])
 def list_jobs() -> list[dict]:
     return list(worker.jobs.values())
+
+
+@app.post("/api/device", dependencies=[Depends(check_token)])
+def post_device(report: DeviceReport) -> dict:
+    """Guarda el último informe de la tablet (sustituye al anterior)."""
+    data = report.model_dump(mode="json")
+    tmp = DEVICE_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(DEVICE_FILE)
+    return {"ok": True}
+
+
+@app.get("/api/device", dependencies=[Depends(check_token)])
+def get_device() -> dict | None:
+    """Último informe de la tablet, o null si aún no ha enviado ninguno."""
+    if not DEVICE_FILE.exists():
+        return None
+    return json.loads(DEVICE_FILE.read_text(encoding="utf-8"))
 
 
 @app.delete("/api/items/{item_id}", dependencies=[Depends(check_token)])

@@ -7,6 +7,8 @@ THUMBS_DIR = DATA_DIR / "thumbs"
 TMP_DIR = DATA_DIR / "tmp"
 CATALOG_FILE = DATA_DIR / "catalog.json"
 JOBS_DB = DATA_DIR / "jobs.db"
+# Último informe de la tablet (T-052)
+DEVICE_FILE = DATA_DIR / "device.json"
 
 API_TOKEN = os.getenv("API_TOKEN", "")
 MAX_HEIGHT = int(os.getenv("MAX_HEIGHT", "720"))

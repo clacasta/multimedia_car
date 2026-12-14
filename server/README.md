@@ -20,6 +20,8 @@ Panel de padres: `http://<ip-del-servidor>:8080/`
 | POST | `/api/requests` | `{ "url": "...", "category": "Dibujos" }` · ver abajo |
 | GET | `/api/jobs` | Estado de las descargas |
 | DELETE | `/api/items/{id}` | Quita un vídeo del catálogo |
+| POST | `/api/device` | La tablet informa tras sincronizar (ver abajo) |
+| GET | `/api/device` | Último informe de la tablet, o `null` |
 | GET | `/media/{id}.mp4`, `/thumbs/{id}.jpg` | Archivos para la tablet |
 
 Todas las rutas `/api` piden la cabecera `X-Token`.
@@ -28,6 +30,16 @@ Todas las rutas `/api` piden la cabecera `X-Token`.
 
 - **Vídeo:** `{"job": "<id>", "duplicate": null}`. Si ya estaba en la cola o en el catálogo no se crea otro trabajo: `{"job": "<id>", "duplicate": "cola"}` o `{"item": "<id>", "duplicate": "catalogo"}`. Los duplicados se detectan por el vídeo (extractor + id de yt-dlp), no por la URL: `youtu.be/…`, `watch?v=…&t=…` o `/shorts/…` del mismo vídeo cuentan como uno.
 - **Lista o canal:** un trabajo por vídeo, con la misma categoría: `{"playlist": "<título>", "jobs": [...], "duplicates": n, "truncated": bool, "limit": 50}`. Solo se toman los `MAX_PLAYLIST_ITEMS` primeros (`truncated` lo indica). Una URL de vídeo con `&list=` descarga solo ese vídeo.
+
+`POST /api/device` (T-052; lo envía la app en T-068) guarda en `data/device.json` el último informe de la tablet, que sustituye al anterior. Contrato fijo:
+
+```json
+{"free_bytes": 3000000000, "total_bytes": 32000000000, "items": ["<id>", "..."],
+ "last_sync": "2026-12-14T18:30:00+01:00", "result": "completa|parcial|error|sin_wifi_casa",
+ "app_version": "0.1.0"}
+```
+
+Responde `{"ok": true}`; 422 si falta un campo o no es válido (bytes negativos, fecha que no es ISO-8601, `result` desconocido). El panel muestra el espacio libre, los vídeos y la última sincronización, y avisa si los vídeos del catálogo que la tablet aún no tiene ocupan más que su espacio libre.
 
 ## yt-dlp: mantenerlo al día
 

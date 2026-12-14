@@ -27,6 +27,7 @@ def datos_limpios(monkeypatch):
         d.mkdir(parents=True)
     config.CATALOG_FILE.unlink(missing_ok=True)
     config.JOBS_DB.unlink(missing_ok=True)
+    config.DEVICE_FILE.unlink(missing_ok=True)
     worker.jobs.clear()
     monkeypatch.setattr(worker, "_queue", queue.Queue())
     # Nunca arrancar el hilo real: descargaría de verdad.
