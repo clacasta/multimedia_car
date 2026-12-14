@@ -22,6 +22,7 @@ import com.clacasta.multimediacar.data.Profiles
 import com.clacasta.multimediacar.data.VideoItem
 import com.clacasta.multimediacar.databinding.ActivityMainBinding
 import com.clacasta.multimediacar.launcher.Categories
+import com.clacasta.multimediacar.launcher.Shuffle
 import com.clacasta.multimediacar.launcher.ThumbnailLoader
 import com.clacasta.multimediacar.launcher.VideoAdapter
 import com.clacasta.multimediacar.parent.ParentActivity
@@ -71,12 +72,12 @@ class MainActivity : AppCompatActivity() {
         )
         adapter = VideoAdapter(thumbnails) { item ->
             if (showTimeUpIfNeeded()) return@VideoAdapter
-            startActivity(
-                Intent(this, PlayerActivity::class.java)
-                    .putExtra(PlayerActivity.EXTRA_ID, item.id)
-                    .putExtra(PlayerActivity.EXTRA_PATH, item.videoPath)
-                    .putExtra(PlayerActivity.EXTRA_PROFILE, profileId)
-            )
+            startActivity(PlayerActivity.single(this, item, profileId))
+        }
+        binding.shuffleButton.setOnClickListener {
+            if (showTimeUpIfNeeded()) return@setOnClickListener
+            val list = Shuffle.playlist(adapter.currentList)
+            if (list.isNotEmpty()) startActivity(PlayerActivity.playlist(this, list, profileId))
         }
         binding.grid.adapter = adapter
         // Políticas de device owner (idempotentes): el sistema escribe en disco al aplicarlas,
@@ -215,7 +216,9 @@ class MainActivity : AppCompatActivity() {
         for (i in 0 until binding.categoryBar.childCount) {
             binding.categoryBar.getChildAt(i).isSelected = tabs.getOrNull(i) == category
         }
-        adapter.submitList(Categories.filter(visible, category)) {
+        val shown = Categories.filter(visible, category)
+        binding.shuffleButton.visibility = if (Shuffle.available(shown)) View.VISIBLE else View.GONE
+        adapter.submitList(shown) {
             // Al cambiar de categoría se empieza arriba; al volver de un vídeo, donde se estaba
             if (scrollToTop) binding.grid.scrollToPosition(0)
         }

@@ -351,11 +351,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** sin conexión las sesiones se acumulan y se envían después sin duplicarse · un fallo al enviarlas no cambia el resultado de la sincronización · las pausas no cuentan como tiempo visto · tests JVM.
 - *Asignada:* claude · 2026-12-14 · *Notas:* Nuevo `stats/ViewingSession.kt`: `PlayTime` cuenta solo con `isPlaying` (pausas, carga y final no cuentan, redondeado al segundo). `SessionStore` guarda las pendientes en `files/stats/sessions.json` (memoria interna, escritura atómica, sincronizado entre hilos, tope de 5000; un archivo dañado no bloquea). `StatsReporter` las envía con `POST /api/stats` en lotes de 200 y borra solo los ids de `accepted`; si un lote falla, las demás siguen pendientes. `PlayerActivity` guarda una sesión por visita (UUID, vídeo, perfil de T-069, hora de inicio y segundos) desde `onStop`, fuera del hilo principal (`App.io`). `SyncWorker` las envía tras obtener el catálogo, y un fallo solo va al log. Tests JVM: 10 en `StatsTest` (pausas, almacén, contrato, aceptadas parciales, error 422, lotes, sin sesiones); 74 en total. Probado contra el servidor real en local: acepta el lote, reenviar el mismo no duplica (15 min en `GET /api/stats` antes y después) y agrupa por vídeo y perfil. En emulador API 23: una visita de unos 20 s sin pausar guarda unos 18–22 s, y una con pausa a los 2,6 s y 17 s en el reproductor guarda 1 s (truncado; luego cambiado a redondeo). El aviso `onIsPlayingChanged` llega con algo de retraso al empezar en el emulador. No probado el envío desde el emulador (sin Wi-Fi).
 
-#### [~] T-054 · Reproducción aleatoria y en cadena
+#### [x] T-054 · Reproducción aleatoria y en cadena
 - **Prioridad:** P3 · **Depende de:** T-050 · **Archivos:** `PlayerActivity.kt`, `MainActivity.kt`
 - Botón para reproducir una lista aleatoria de una categoría, encadenando vídeos con `ExoPlayer` (playlist).
 - **Criterios:** al terminar un vídeo empieza el siguiente · respeta el temporizador de T-043 si está hecho.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* Botón azul de flechas cruzadas en el launcher, encima del de Netflix, visible con 2 o más vídeos. Mezcla lo que se ve, es decir la categoría y el perfil elegidos (`launcher/Shuffle.kt`, hasta 30), y lo abre en el reproductor como lista. `PlayerActivity` admite un vídeo (como antes, con reanudación) o una lista (`EXTRA_IDS`/`EXTRA_PATHS`, cada vídeo desde el principio) en un solo `ExoPlayer` con `setMediaItems`. Al pasar solo al siguiente, olvida la posición del anterior (T-071). Cada vídeo es una sesión aparte para T-070 y lleva su clave de reanudación por perfil (T-069). Temporizador (T-043): si queda poco del vídeo en curso, `pauseAtEndOfMediaItems` lo deja acabar y no empieza el siguiente; si queda mucho, se pausa y sale como antes. Tests JVM: 3 en `ShuffleTest` (77 en total). Probado en emulador API 23: en Música (10 vídeos de 1 s) la lista se reproduce entera en un único reproductor y vuelve al launcher (9 sesiones guardadas: una de 1 s quedó por debajo de medio segundo medido). Con 10 s de tiempo restante y una lista de 30, el tiempo se agota a mitad y el vídeo en curso acaba (1,2 s después), no empieza el siguiente, sale «Se acabó el tiempo» y quedan 2 sesiones.
 
 ---
 
@@ -376,6 +376,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-054 | claude | Hecha: reproducción aleatoria en cadena que respeta el temporizador, probada en emulador. |
 | 2026-12-14 | T-070 | claude | Hecha: sesiones de visionado registradas en la tablet y enviadas al sincronizar; probado contra el servidor real en local. |
 | 2026-12-14 | T-069 | claude | Hecha: perfiles en la app (selector con fotos, filtrado y reanudación por perfil), probado en emulador. |
 | 2026-12-14 | T-068 | claude | Hecha: la tablet envía el informe tras sincronizar; probado contra el servidor real en local. |

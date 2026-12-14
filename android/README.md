@@ -125,6 +125,7 @@ Instala la versión de Netflix compatible con Android 6 (ver *Limitaciones conoc
 - Atrás, Inicio y Recientes no sacan de la app.
 - Al encender o despertar la tablet no sale la pantalla de bloqueo de Android, y no hay forma de añadir usuarios ni invitados. No configures PIN ni patrón de pantalla: con uno la pantalla de bloqueo no se puede desactivar.
 - El botón rojo abre Netflix y, al volver con Atrás, se sigue en la app.
+- El botón azul de flechas cruzadas reproduce en orden aleatorio los vídeos de la categoría (y el perfil) que se ve, uno detrás de otro.
 - Menú de padres (pulsación larga en la esquina superior derecha, PIN de `PARENT_PIN`): cambia el PIN con **Cambiar PIN**.
 - Con la tablet cargando y en la Wi-Fi de casa, **Sincronizar ahora** descarga los vídeos. Al acabar, el menú muestra «Última sincronización: <fecha> · completa» (o parcial, error, sin Wi-Fi de casa) y el espacio libre.
 
@@ -156,6 +157,7 @@ Si la app no abre o no recuerdas el PIN, la única alternativa es restablecer de
 | `HomeActivity.kt` | Pantalla de inicio invisible que abre `MainActivity` en su propia tarea (necesario para que el bloqueo se mantenga en la bq) |
 | `launcher/VideoAdapter.kt` | Cuadrícula del launcher; se actualiza sin recrearse al volver a la app |
 | `launcher/Categories.kt` | Pestañas de categoría del launcher (icono y color por categoría; solo si hay más de una) |
+| `launcher/Shuffle.kt` | Lista aleatoria (hasta 30) de lo que se ve, para el botón de reproducción en cadena |
 | `launcher/ThumbnailLoader.kt` | Miniaturas decodificadas en segundo plano, reducidas y con caché en memoria |
 | `player/PlayerActivity.kt` | Reproductor Media3 con reanudación y límite de volumen |
 | `sync/SyncWorker.kt` | Sincronización con el servidor solo con la Wi-Fi de casa y cargando |
