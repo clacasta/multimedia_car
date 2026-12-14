@@ -10,8 +10,10 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.clacasta.multimediacar.App
 import com.clacasta.multimediacar.BuildConfig
 import com.clacasta.multimediacar.data.Catalog
+import com.clacasta.multimediacar.stats.StatsReporter
 import okhttp3.OkHttpClient
 import org.json.JSONObject
 import okhttp3.Request
@@ -26,7 +28,8 @@ import kotlin.coroutines.cancellation.CancellationException
  * 2. Descarga los vídeos y miniaturas nuevos (primero a .part, luego renombra). Un elemento que
  *    falla no frena a los demás: se omite del catálogo local y se reintenta en la próxima pasada.
  * 3. Guarda el catálogo con los elementos completos y borra lo que ya no está en el remoto.
- * 4. Guarda el resultado para el menú de padres e informa al servidor (`POST /api/device`).
+ * 4. Guarda el resultado para el menú de padres, informa al servidor (`POST /api/device`) y
+ *    envía las sesiones de visionado pendientes (`POST /api/stats`).
  *
  * La lógica por elemento está en [CatalogSync].
  */
@@ -70,6 +73,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val status = SyncStatus.fromOutcome(System.currentTimeMillis(), outcome)
         status.save(applicationContext)
         sendReport(status, outcome.complete)
+        sendStats()
         // Los fallos parciales no piden retry: la sincronización periódica los vuelve a intentar.
         return Result.success()
     }
@@ -86,6 +90,20 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             sendReport(status, local)
         }
         return result
+    }
+
+    /** Envía las sesiones de visionado pendientes (T-070). Un fallo no cambia el resultado. */
+    private fun sendStats() {
+        try {
+            val accepted = StatsReporter.sendPending(
+                http, BuildConfig.SERVER_URL, BuildConfig.API_TOKEN, App.sessionStore(applicationContext)
+            )
+            if (accepted > 0) Log.i(TAG, "Enviadas $accepted sesiones de visionado")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudieron enviar las estadísticas", e)
+        }
     }
 
     /** Informa al servidor (T-068). Un fallo aquí nunca cambia el resultado de la sincronización. */

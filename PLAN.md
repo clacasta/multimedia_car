@@ -345,11 +345,11 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** enviar dos veces el mismo lote no duplica nada · el resumen agrupa bien en los cambios de semana y de día (zona horaria `TZ` del contenedor) · sesiones de perfiles inexistentes no fallan · tests con `TestClient`.
 - *Asignada:* claude · 2026-12-14 · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-070. Hecha: `app/stats.py` con `data/stats.db` (INSERT OR IGNORE por id). `GET /api/stats` devuelve `week/start/end/prev/next/timezone/minutes/days/items/profiles` (contrato en `server/README.md`). Agrupa con `zoneinfo` en la zona `TZ` (nueva en `.env.example`; se añade `tzdata` a requirements y una comprobación en CI) y reparte entre días y semanas las sesiones que cruzan medianoche, con cambio de hora. Panel: sección Uso con barras por día, tablas por vídeo y perfil, y navegación ◀ ▶. 155 tests; panel probado en navegador.
 
-#### [~] T-070 · Estadísticas de uso (parte app)
+#### [x] T-070 · Estadísticas de uso (parte app)
 - **Prioridad:** P3 · **Depende de:** T-053, T-068 · **Archivos:** `player/PlayerActivity.kt`, nuevo registro local, `SyncWorker.kt` · **Origen:** T-053
 - Registrar cada sesión de visionado (vídeo, perfil si T-069 está hecha, inicio y segundos realmente reproducidos) en un almacén local. Enviarlas en la sincronización con el contrato de T-053 y borrar solo las que el servidor devuelve en `accepted`.
 - **Criterios:** sin conexión las sesiones se acumulan y se envían después sin duplicarse · un fallo al enviarlas no cambia el resultado de la sincronización · las pausas no cuentan como tiempo visto · tests JVM.
-- *Asignada:* claude · 2026-12-14 · *Notas:* —
+- *Asignada:* claude · 2026-12-14 · *Notas:* Nuevo `stats/ViewingSession.kt`: `PlayTime` cuenta solo con `isPlaying` (pausas, carga y final no cuentan, redondeado al segundo). `SessionStore` guarda las pendientes en `files/stats/sessions.json` (memoria interna, escritura atómica, sincronizado entre hilos, tope de 5000; un archivo dañado no bloquea). `StatsReporter` las envía con `POST /api/stats` en lotes de 200 y borra solo los ids de `accepted`; si un lote falla, las demás siguen pendientes. `PlayerActivity` guarda una sesión por visita (UUID, vídeo, perfil de T-069, hora de inicio y segundos) desde `onStop`, fuera del hilo principal (`App.io`). `SyncWorker` las envía tras obtener el catálogo, y un fallo solo va al log. Tests JVM: 10 en `StatsTest` (pausas, almacén, contrato, aceptadas parciales, error 422, lotes, sin sesiones); 74 en total. Probado contra el servidor real en local: acepta el lote, reenviar el mismo no duplica (15 min en `GET /api/stats` antes y después) y agrupa por vídeo y perfil. En emulador API 23: una visita de unos 20 s sin pausar guarda unos 18–22 s, y una con pausa a los 2,6 s y 17 s en el reproductor guarda 1 s (truncado; luego cambiado a redondeo). El aviso `onIsPlayingChanged` llega con algo de retraso al empezar en el emulador. No probado el envío desde el emulador (sin Wi-Fi).
 
 #### [ ] T-054 · Reproducción aleatoria y en cadena
 - **Prioridad:** P3 · **Depende de:** T-050 · **Archivos:** `PlayerActivity.kt`, `MainActivity.kt`
@@ -376,6 +376,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-070 | claude | Hecha: sesiones de visionado registradas en la tablet y enviadas al sincronizar; probado contra el servidor real en local. |
 | 2026-12-14 | T-069 | claude | Hecha: perfiles en la app (selector con fotos, filtrado y reanudación por perfil), probado en emulador. |
 | 2026-12-14 | T-068 | claude | Hecha: la tablet envía el informe tras sincronizar; probado contra el servidor real en local. |
 | 2026-12-14 | T-050 | claude | Hecha: pestañas de categoría con iconos en el launcher, probado en emulador. |

@@ -159,6 +159,7 @@ Si la app no abre o no recuerdas el PIN, la única alternativa es restablecer de
 | `launcher/ThumbnailLoader.kt` | Miniaturas decodificadas en segundo plano, reducidas y con caché en memoria |
 | `player/PlayerActivity.kt` | Reproductor Media3 con reanudación y límite de volumen |
 | `sync/SyncWorker.kt` | Sincronización con el servidor solo con la Wi-Fi de casa y cargando |
+| `stats/ViewingSession.kt` | Sesiones de visionado (tiempo realmente reproducido), guardadas en la tablet hasta que el servidor las confirma |
 | `usage/` | Tiempo de uso: límite y consumo (`UsageTimer`), recuento con la pantalla encendida (`UsageTracker`, arrancado en `App`) |
 | `sync/SyncStatus.kt` | Resultado de la última sincronización para el menú de padres |
 | `sync/CatalogSync.kt` | Aplica el catálogo remoto elemento a elemento: un fallo no frena al resto |
