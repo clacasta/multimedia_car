@@ -300,10 +300,20 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** al tocar una categoría solo se ven sus vídeos · con una sola categoría no se muestra el selector.
 - *Asignada:* — · *Notas:* —
 
-#### [ ] T-051 · Perfiles por niño
-- **Prioridad:** P3 · **Depende de:** T-050, T-015 · **Archivos:** servidor (`catalog.py`, `main.py`, `panel/index.html`) y app
-- Campo `profiles` en cada elemento del catálogo. El panel permite asignar vídeos a niños. La app muestra un selector de perfil con foto/icono al empezar.
-- **Criterios:** cada niño solo ve sus vídeos · el progreso de reanudación es independiente por perfil · los catálogos antiguos sin `profiles` siguen funcionando.
+#### [ ] T-051 · Perfiles por niño (parte servidor y panel)
+- **Prioridad:** P3 · **Depende de:** T-015 · **Archivos:** `server/mediaserver/app/catalog.py`, `main.py`, `panel/index.html`, tests
+- Gestión de perfiles en el servidor y el panel. Contrato del catálogo (lo usará T-069, no cambiarlo sin actualizar ambas tareas):
+  - Nivel superior: `"profiles": [{"id": str, "name": str, "photo": "/profiles/<id>.jpg" | null}]`.
+  - Cada elemento: `"profiles": [ids]`. Lista vacía o campo ausente = visible para todos los perfiles.
+- API protegida con `X-Token`: crear, renombrar y borrar perfiles; subir foto (se reduce a un JPG cuadrado pequeño, servida sin token en `/profiles/`, como `/thumbs` según D-1); asignar perfiles a un elemento. `POST /api/requests` admite `profiles` opcional (también para listas de T-019). Borrar un perfil lo quita de todos los elementos.
+- El panel permite gestionar perfiles, elegirlos al añadir un enlace y cambiarlos en cada vídeo del catálogo.
+- **Criterios:** todo cambio sube la versión del catálogo · un catálogo antiguo sin `profiles` se carga sin error · borrar un perfil no deja ids huérfanos · tests con `TestClient`.
+- *Asignada:* — · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-069.
+
+#### [ ] T-069 · Perfiles por niño (parte app)
+- **Prioridad:** P3 · **Depende de:** T-050, T-051 · **Archivos:** app (`MainActivity.kt`, `data/Catalog.kt`, `data/ResumeStore.kt`, `SyncWorker.kt`, layouts) · **Origen:** T-051
+- Con el contrato de T-051: sincronizar las fotos de perfil, mostrar al empezar un selector de perfil con fotos grandes (sin texto; solo si hay 2 o más perfiles) y filtrar el launcher por el perfil elegido. Cambiar de perfil desde el menú de padres.
+- **Criterios:** cada niño solo ve sus vídeos y los de «todos» · el progreso de reanudación es independiente por perfil · los catálogos antiguos sin `profiles` siguen funcionando · tests JVM del filtrado.
 - *Asignada:* — · *Notas:* —
 
 #### [x] T-052 · La tablet informa al servidor (parte servidor)
@@ -320,10 +330,19 @@ Formato de cada tarea: **Prioridad** · **Depende de** · **Archivos** · descri
 - **Criterios:** tras sincronizar, `GET /api/device` en el servidor devuelve los datos de la tablet · el panel los muestra · si el servidor no tiene el endpoint (404), la sincronización sigue siendo correcta · test JVM del cuerpo JSON.
 - *Asignada:* — · *Notas:* —
 
-#### [ ] T-053 · Estadísticas de uso
-- **Prioridad:** P3 · **Depende de:** T-052 · **Archivos:** app (registro local) y servidor/panel
-- Registrar en la tablet qué se ve y cuánto tiempo; enviarlo en la sincronización y mostrar un resumen semanal en el panel.
-- **Criterios:** sin conexión los datos se acumulan y se envían después sin duplicarse.
+#### [ ] T-053 · Estadísticas de uso (parte servidor y panel)
+- **Prioridad:** P3 · **Depende de:** T-052 · **Archivos:** `server/mediaserver/app/main.py`, almacenamiento en `DATA_DIR`, `panel/index.html`, tests
+- Endpoint `POST /api/stats` (con `X-Token`) que recibe sesiones de visionado y las guarda (SQLite, como la cola de T-015). Contrato del cuerpo (lo usará T-070, no cambiarlo sin actualizar ambas tareas):
+  `{"sessions": [{"id": "uuid generado en la tablet", "item_id": str, "profile_id": str | null, "started_at": "ISO-8601", "seconds": int}]}`
+  Es idempotente: una sesión con un `id` ya guardado se ignora. Responde `{"accepted": [ids guardados o ya existentes]}`, para que la tablet borre solo esos.
+- `GET /api/stats?week=AAAA-Www` devuelve el resumen semanal (por defecto la semana actual): minutos totales, minutos por día, por vídeo y por perfil. El panel lo muestra, con navegación a semanas anteriores. Los vídeos ya borrados del catálogo aparecen con su id.
+- **Criterios:** enviar dos veces el mismo lote no duplica nada · el resumen agrupa bien en los cambios de semana y de día (zona horaria `TZ` del contenedor) · sesiones de perfiles inexistentes no fallan · tests con `TestClient`.
+- *Asignada:* — · *Notas:* Dividida por el orquestador el 2026-12-14: la parte de la app pasa a T-070.
+
+#### [ ] T-070 · Estadísticas de uso (parte app)
+- **Prioridad:** P3 · **Depende de:** T-053, T-068 · **Archivos:** `player/PlayerActivity.kt`, nuevo registro local, `SyncWorker.kt` · **Origen:** T-053
+- Registrar cada sesión de visionado (vídeo, perfil si T-069 está hecha, inicio y segundos realmente reproducidos) en un almacén local. Enviarlas en la sincronización con el contrato de T-053 y borrar solo las que el servidor devuelve en `accepted`.
+- **Criterios:** sin conexión las sesiones se acumulan y se envían después sin duplicarse · un fallo al enviarlas no cambia el resultado de la sincronización · las pausas no cuentan como tiempo visto · tests JVM.
 - *Asignada:* — · *Notas:* —
 
 #### [ ] T-054 · Reproducción aleatoria y en cadena
@@ -351,6 +370,7 @@ Una línea por cada tarea cerrada, bloqueada o creada. Las más recientes, arrib
 
 | Fecha | Tarea | Agente | Resultado |
 |-------|-------|--------|-----------|
+| 2026-12-14 | T-051, T-053, T-069, T-070 | orquestador | Divididas T-051 y T-053 en parte servidor/panel (agente de Servidor) y parte app (T-069 y T-070, agente de Android), con contratos JSON comunes. |
 | 2026-12-14 | T-052 | claude | Hecha (parte servidor): POST/GET /api/device y estado de la tablet con aviso «no cabe» en el panel. |
 | 2026-12-14 | T-052, T-068 | orquestador | T-052 dividida: parte servidor (T-052, sin dependencias) y parte app (T-068, depende de T-033 y T-052), con contrato JSON común. |
 | 2026-12-14 | T-059 | claude | Hecha: reducción de fotogramas con cadencia uniforme (50→25, 59,94→29,97…). |
